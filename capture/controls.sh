@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # bash capture/controls.sh DOGSC_CHECKOUT EMPTY_OUTPUT_DIR
+# bash capture/controls.sh --take-disabled DOGSC_CHECKOUT EMPTY_OUTPUT_DIR
 # bash capture/controls.sh --verify-source DOGSC_CHECKOUT
 # Keep Glyphs.swift from the companion audit in the same directory.
 set -euo pipefail
+mode=--all
+if [[ "${1:-}" == --take-disabled ]]; then
+    mode=--take-disabled
+    shift
+fi
 [[ $# == 2 ]] || { echo "Usage: bash controls.sh DOGSC_CHECKOUT EMPTY_OUTPUT_DIR" >&2; exit 2; }
 here="$(cd "$(dirname "$0")" && pwd -P)"
 python_bin=python3
@@ -30,6 +36,7 @@ pins = {
     "rail": ("Editor/Library/EditorLibraryRail.swift", "b2a8315ed0f2ca4d411f5072e97f1f8aa6b47060de8b0e98b347abab6443e7ff"),
     "chrome": ("Editor/Shell/EditorWindowChromeInteraction.swift", "d0f4eb37a09b4cf7c4527edd7efaf84c1e2db41a6fb82fb4e04a98f024fd90fc"),
     "take": ("Capture/RecorderViews.swift", "165b5cee58510b71f4226ce14cda20d04b697dbd4a5705b6e3eb7f206358045d"),
+    "studio": ("Capture/CameraStudio.swift", "7351707b2385aaecd8b3a951a0811780b1b3e17124aafad34f54f7fdcbe0c3ea"),
     "radio": ("Capture/RecorderPopover.swift", "82ba215872d8ab1d4c917260370b8ae62399cf893e3d80c29237d8e2f9a579d1"),
     "panel": ("Editor/Library/EditorLibraryPanel.swift", "6aa0d528c9560e77580e9a5cacbfe5ef4c8d8eb64b5aa1cfd909ab4d5534a564"),
     "motion": ("DesignSystem/RecorderSurfaceStyle.swift", "d25023def35b4c948790c486ea4517fdba4b5b307d0f4cf7573dbb0f9c51bf5d"),
@@ -82,6 +89,17 @@ def harness(root, here):
     radio = span("radio","radio","                    ZStack {\n                        Circle().strokeBorder(selected", "\n                }\n")
     shadow = span("mark","shadow","            DogMark(size: DogLanding.side)", "                .rotation3DEffect")
     key = span("take","take","        let side: CGFloat = stopping ? 36 : 38", "        .onHover { hovered = $0 }")
+    take_view = span("take","take-view","struct RecorderTakeKey: View {","struct RecorderTakeIndicator: View")
+    press = span("motion","take-press","struct RecorderPlainPressButtonStyle:","/// Each action keeps")
+    take_label = span("studio","studio-label","                        RecorderTakeKey(stopping: recording)",
+                      "                    .appButtonKeyboardFocus")
+    disabled = span("studio","studio-disabled","                    .disabled(!recording && !ready)",
+                    "                    .accessibilityLabel(")
+    # Disabled, unfocused camera control. Replace only the actual recording
+    # action with an empty closure and omit accessibility-only modifiers.
+    camera = (take_view + "\n" + press + "\nextension ControlAudit {\n" +
+              "    @ViewBuilder static func cameraTake(recording: Bool, ready: Bool) -> some View {\n" +
+              "        Button(action: {}) {\n" + take_label + disabled + "    }\n}\n")
     extra = """
 extension ControlAudit {
     static func windowStroke() -> StrokeStyle { %s }
@@ -98,7 +116,7 @@ extension ControlAudit {
 %s
 }
 """ % (pen,nib,radio,shadow,key,writer)
-    unit = "\n\n".join([common, decl, day, sky, tones, springs, motion, mark, portrait, art, title, plate, test, extra])
+    unit = "\n\n".join([common, decl, day, sky, tones, springs, motion, mark, portrait, art, title, plate, test, extra, camera])
     check(unit.count("{")==unit.count("}"),"generated braces")
     check(all(k not in unit for k in ("CTFont", "CGFont", "NSFont", "systemSymbolName", "Image(systemName:", ".font(")), "font-free")
     check(closure in unit and pen in unit and nib in unit and radio in unit and shadow in unit and key in unit, "span preservation")
@@ -111,12 +129,18 @@ extension ControlAudit {
 
 def report(output):
     paths = json.loads((output/"controls.json").read_bytes())
-    templates = json.loads((output/"native.json").read_bytes())
+    disabled = sys.argv[3] == "--take-disabled"
+    templates = {} if disabled else json.loads((output/"native.json").read_bytes())
     meta = json.loads((output/"manifest.json").read_bytes())
-    check(len(paths["glyphs"]) == 510, "control paths")
-    check(len(templates) == 6704, "native template count " + str(len(templates)))
-    check(len(paths["references"]) == 86, "native reference count " + str(len(paths["references"])))
-    hashes = {f:digest((output/f).read_bytes()) for f in ["native.json","controls.json"]}
+    check(len(paths["glyphs"]) == (0 if disabled else 510), "control paths")
+    check(len(templates) == (0 if disabled else 6704), "native template count " + str(len(templates)))
+    check(len(paths["references"]) == (4 if disabled else 86), "native reference count " + str(len(paths["references"])))
+    if disabled:
+        check({r["file"] for r in paths["references"]} ==
+              {f"{scale}x/take.disabled.{scheme}.png" for scale in (1,2) for scheme in ("light","dark")},
+              "disabled take button set")
+        meta["phase"]="CameraStudio ready=false, recording=false. No capture device or input."
+    hashes = {f:digest((output/f).read_bytes()) for f in (["controls.json"] if disabled else ["native.json","controls.json"])}
     for name, text in templates.items():
         symbol, side, factor = name.split("/")
         n = int(side) * int(factor)
@@ -170,8 +194,8 @@ xcrun swiftc -target "$(uname -m)-apple-macosx14.0" -swift-version 5 -parse-as-l
     "$root/DesignSystem/AppLineIcon.swift" "$root/DesignSystem/RecorderGlyph.swift" \
     "$root/DesignSystem/DogArtwork.swift" "$root/Editor/Timeline/EditorTimelineGlyph.swift" \
     "$root/Editor/Library/EditorShelfSymbol.swift" -o "$work/probe"
-"$work/probe" "$work/result"
-control_audit report "$work/result"
+"$work/probe" "$work/result" "$mode"
+control_audit report "$work/result" "$mode"
 control_audit verify "$src" "$here"
 for entry in "$work"/result/*; do mv -n "$entry" "$out/"; done
 

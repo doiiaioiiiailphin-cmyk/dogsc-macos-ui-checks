@@ -37,6 +37,10 @@ case "$CASE" in
   signature)
     bash capture/signature.sh "$src" "$out/signature"
     ;;
+  take-disabled)
+    bash capture/controls.sh --take-disabled "$src" "$out/take-disabled"
+    test -s "$out/take-disabled/manifest.json"
+    ;;
   controls)
     bash capture/controls.sh "$src" "$RUNNER_TEMP/controls"
     mv "$RUNNER_TEMP/controls" "$out/controls"

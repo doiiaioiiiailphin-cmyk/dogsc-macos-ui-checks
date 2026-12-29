@@ -15,10 +15,19 @@ struct ControlAudit {
             try FileManager.default.createDirectory(at: out.appendingPathComponent("\(factor)x"),
                                                      withIntermediateDirectories: true)
         }
-        try session.readPaths()
-        try session.artwork()
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        if CommandLine.arguments.dropFirst(2).first == "--take-disabled" {
+            for (scheme, label) in [(ColorScheme.light, "light"), (.dark, "dark")] {
+                let key = Self.cameraTake(recording: false, ready: false).environment(\.colorScheme, scheme)
+                try session.snapshots(key, name: "take.disabled.\(label)", symbol: "RecorderTakeKey",
+                                      width: 38, height: 38)
+            }
+            try encoder.encode(session.results).write(to: out.appendingPathComponent("controls.json"))
+            return
+        }
+        try session.readPaths()
+        try session.artwork()
         try encoder.encode(session.results).write(to: out.appendingPathComponent("controls.json"))
         try session.templates()
         try encoder.encode(session.native).write(to: out.appendingPathComponent("native.json"))
