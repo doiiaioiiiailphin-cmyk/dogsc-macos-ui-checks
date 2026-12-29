@@ -22,14 +22,17 @@ final class RecorderViews: XCTestCase {
         let frameKey = RecorderPanelPolicy.savedFrameKey
         let oldMode = store.object(forKey: key)
         let oldFrame = store.object(forKey: frameKey)
+        let oldBeauty = store.object(forKey: "recording.camera-beauty")
         let language = AppLanguageSettings.shared.selection
         defer {
             store.set(oldMode, forKey: key)
             store.set(oldFrame, forKey: frameKey)
+            store.set(oldBeauty, forKey: "recording.camera-beauty")
             _ = AppLocalization.shared.apply(language)
             app.appearance = appearance
         }
-        app.appearance = NSAppearance(named: .aqua)
+        let dark = ProcessInfo.processInfo.environment["DOGSC_TEST_APPEARANCE"] == "dark"
+        app.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         _ = AppLocalization.shared.apply(.simplifiedChinese)
         store.set(CaptureSource.display.rawValue, forKey: key)
         let providers = CaptureSetupProviders(
@@ -56,6 +59,7 @@ final class RecorderViews: XCTestCase {
         owner.present(phase: .setup)
         try await settle(920)
         try snapshot(owner.window, "bar-display", model, folder)
+        try await memo(owner.window, model, folder)
         let modes: [(CaptureSource, String, [String])] = [
             (.display, "display", ["microphone", "camera", "system-audio", "destination"]),
             (.window, "window", ["system-audio", "destination"]),
@@ -144,6 +148,96 @@ final class RecorderViews: XCTestCase {
         }) else { XCTFail("No popover: " + name); return }
         try snapshot(panel, name, model, folder)
         try snapshot(window, name + "-owner", model, folder)
+        if menu == "destination", let root = panel.contentView {
+            if let scroll = allViews(root).compactMap({ $0 as? NSScrollView }).first,
+               let doc = scroll.documentView, doc.bounds.height > scroll.contentSize.height + 2 {
+                let bottom = doc.bounds.maxY - scroll.contentSize.height
+                scroll.contentView.scroll(to: NSPoint(x: 0, y: doc.isFlipped ? bottom : 0))
+                scroll.reflectScrolledClipView(scroll.contentView)
+                try await settle(400)
+                try snapshot(panel, name + "-lower", model, folder)
+                scroll.contentView.scroll(to: NSPoint(x: 0, y: doc.isFlipped ? 0 : bottom))
+                scroll.reflectScrolledClipView(scroll.contentView)
+                try await settle(260)
+            }
+            // SwiftUI's own File & Quality drill-in. Do not click the child
+            // folder action, which would open a native file panel.
+            let file = try XCTUnwrap(allViews(root).compactMap { $0 as? RecorderMenuButtonNSView }.first {
+                $0.accessibilityLabel() == appLocalized("文件与画质")
+            })
+            file.performClick(nil)
+            try await settle(720)
+            let child = name + "-file"
+            try snapshot(panel, child, model, folder)
+            if name != "menu-device-destination" {
+                // On this *child* page the only full-width 288x36 SwiftUI
+                // button is the disclosure for the resolution choices.
+                if localDisclosure(panel, menu: menu, width: 288, height: 36, minY: 162) {
+                    try await settle(730)
+                    try snapshot(panel, child + "-quality", model, folder)
+                }
+            }
+        } else if menu == "camera" {
+            // This is the disclosure below the divider. Never touch the
+            // toggle, camera studio launcher or either device input.
+            if localDisclosure(panel, menu: menu, width: 266, height: 32, minY: 52) {
+                try await settle(710)
+                try snapshot(panel, name + "-devices", model, folder)
+            }
+        } else if menu == "camera-beauty" {
+            let saved = model.recordingCameraBeauty
+            model.setRecordingBeautyEnabled(true)
+            try await settle(640)
+            try snapshot(panel, name + "-sliders", model, folder)
+            model.recordingCameraBeauty = saved
+            try await settle(410)
+        }
+    }
+
+    @MainActor
+    private func localDisclosure(_ panel: NSWindow, menu: String,
+                                 width: CGFloat, height: CGFloat, minY: CGFloat) -> Bool {
+        guard menu == "destination" || menu == "camera",
+              panel.identifier?.rawValue == "recorder.popover." + menu,
+              let root = panel.contentView else { return false }
+        let targets = allViews(root).filter { view in
+            let r = root.convert(view.bounds, from: view)
+            let top = root.isFlipped ? r.minY : root.bounds.maxY - r.maxY
+            return String(describing: type(of: view)) == "KeyViewProxy"
+                && abs(r.width - width) < 1 && abs(r.height - height) < 1
+                && top >= minY && top < minY + 60 && root.bounds.contains(r)
+        }
+        guard targets.count == 1, let view = targets.first else { return false }
+        let center = NSPoint(x: view.bounds.midX, y: view.bounds.midY)
+        let point = view.convert(center, to: nil)
+        // Send to this test's own child NSWindow only. No event tap,
+        // system queue, focus transfer, accessibility privilege or cursor.
+        guard let hit = root.hitTest(root.convert(point, from: nil)),
+              !(hit is NSControl), !(hit is NSTextView) else { return false }
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return false }
+            panel.sendEvent(event)
+        }
+        return true
+    }
+
+    @MainActor
+    private func memo(_ owner: NSWindow, _ model: AppModel, _ folder: URL) async throws {
+        let suite = "DogSCExternalRecorderQA." + UUID().uuidString
+        let temporary = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let memo = RecorderMemoController(defaults: temporary)
+        defer {
+            memo.shutdown()
+            temporary.removePersistentDomain(forName: suite)
+        }
+        memo.toggle(relativeTo: owner)
+        try await settle(760)
+        let panel = try XCTUnwrap(NSApplication.shared.windows.first {
+            $0.isVisible && $0.identifier?.rawValue == "recorder.memo.window"
+        })
+        try snapshot(panel, "recorder-memo", model, folder)
     }
 
     @MainActor
