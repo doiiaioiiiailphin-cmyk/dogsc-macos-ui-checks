@@ -118,6 +118,12 @@ final class MotionViews: XCTestCase {
             ("landed", .easeOut(duration: 0.42)),
             ("prompter", .easeOut(duration: 0.15)),
             ("magneticSnap", .easeOut(duration: 0.23)),
+            // CaptureAreaSelectionControls, CaptureWindowSelection, CaptureSelectionTransition and CaptureSources.
+            ("areaPreset", .easeOut(duration: 0.26)),
+            ("windowLock", .timingCurve(0.2,0.9,0.2,1,duration:0.16)),
+            ("windowHover", .timingCurve(0.2,0.9,0.2,1,duration:0.21)),
+            ("selectionIn", .easeOut(duration: 0.16)),
+            ("capturePressed", .easeOut(duration: 0.09)),
             ("laneRemove", .easeIn(duration: 0.10))
         ]
         let probes: [Probe] = inputs.compactMap { item in
@@ -144,6 +150,13 @@ final class MotionViews: XCTestCase {
             SpringMotion.canvasMorphCurve.value(at: min(1.0, Double(index) / Double(Table.rate) / interval))
         }
         Table.shared.put("canvasMorph", curve)
+        // CaptureAreaSelectionMotion.swift:11,34-37. This display-link
+        // interpolation is also used when accepting a typed capture size.
+        let area = AreaMotionProbe()
+        let areaTimeline = (0...Int(ceil(Double(Table.rate)*area.seconds))).map { index in
+            area.sample { Double(index)/Double(Table.rate) }
+        }
+        Table.shared.put("areaResize", areaTimeline)
         let records = Table.shared.snapshot
         let report: [String: Any] = ["hz": Table.rate, "reduced": SpringMotion.reducesMotion, "values": records]
         try JSONSerialization.data(withJSONObject: report, options: [.sortedKeys])
@@ -172,6 +185,35 @@ final class MotionViews: XCTestCase {
         let bytes = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
         let filename = "\(name)-\(dark ? "dark" : "light")-\(Int(scale))x.png"
         try bytes.write(to: path.appendingPathComponent(filename), options: .withoutOverwriting)
+    }
+
+    @MainActor
+    func testOriginalChoices() throws {
+        let app = NSApplication.shared
+        let old = AppLanguageSettings.shared.selection
+        let previous = app.appearance
+        defer {
+            _ = AppLocalization.shared.apply(old)
+            app.appearance = previous
+        }
+        for lang in ["zh", "en"] {
+            _ = AppLocalization.shared.apply(lang == "en" ? .english : .simplifiedChinese)
+            for dark in [false, true] {
+                app.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                for scale in [CGFloat(1), CGFloat(2)] {
+                    for (index, preset) in OpeningSequencePreset.gallery.enumerated() {
+                        for selected in [false,true] {
+                            for side in [78,79,84,85,86,87,88,89,90,91,92,93,94,96,98,102,110,118,126,134,144] {
+                                let card = EditorOpeningChoice(preset: preset, selected: selected, select: {})
+                                let state = selected ? "on" : "off"
+                                try image(card, CGFloat(side), 73, scale, dark,
+                                          "choice-\(lang)-\(index)-\(state)-\(side)")
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @MainActor
@@ -238,7 +280,7 @@ extension MotionViews {
         defer { app.appearance = old }
         for dark in [false,true] {
             let name = dark ? "dark" : "light"
-            let folder = path.appendingPathComponent("switch-\(name)")
+            let folder = path.appendingPathComponent("switch2-\(name)")
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             app.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
             let trigger = Trigger()
@@ -258,14 +300,21 @@ extension MotionViews {
             try await Task.sleep(for: .milliseconds(260))
             let box = host.view.bounds
             var result: [(Double,NSBitmapImageRep)] = []
-            let before = try XCTUnwrap(host.view.bitmapImageRepForCachingDisplay(in: box))
+            func doubleBitmap() throws -> NSBitmapImageRep {
+                let buffer = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:70,pixelsHigh:176,
+                                bitsPerSample:8,samplesPerPixel:4,hasAlpha:true,isPlanar:false,
+                                colorSpaceName:.deviceRGB,bytesPerRow:0,bitsPerPixel:0))
+                buffer.size=box.size
+                return buffer
+            }
+            let before = try doubleBitmap()
             host.view.cacheDisplay(in: box, to: before)
             result.append((0,before))
             let zero = CACurrentMediaTime()
             trigger.changed = true
             while CACurrentMediaTime()-zero < 0.30 {
                 try await Task.sleep(for: .milliseconds(4))
-                let bitmap = try XCTUnwrap(host.view.bitmapImageRepForCachingDisplay(in: box))
+                let bitmap = try doubleBitmap()
                 host.view.cacheDisplay(in: box, to: bitmap)
                 result.append((CACurrentMediaTime()-zero,bitmap))
             }

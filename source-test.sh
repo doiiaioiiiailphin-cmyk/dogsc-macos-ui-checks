@@ -79,6 +79,21 @@ case "$CASE" in
       test -f "tests/$CASE.swift"
       mkdir -p "$pkg/Tests/DogSCAppTests" "$out/$CASE"
       cp "tests/$CASE.swift" "$pkg/Tests/DogSCAppTests/"
+      if [[ "$CASE" == MotionViews ]]; then
+        original="$src/Sources/DogSCApp/Capture/CaptureAreaSelectionMotion.swift"
+        {
+          echo 'import AppKit'
+          echo '@MainActor struct AreaMotionProbe {'
+          sed -n '11p' "$original"
+          echo '    var seconds: Double { duration }'
+          echo '    func sample(_ CACurrentMediaTime: () -> Double) -> Double {'
+          echo '        let startedAt: Double = 0'
+          sed -n '34,37p' "$original"
+          echo '        return progress'
+          echo '    }'
+          echo '}'
+        } > "$pkg/Tests/DogSCAppTests/AreaMotionProbe.swift"
+      fi
       export DOGSC_UI_OUT="$out/$CASE"
       export DOGSC_TEST_APPEARANCE="$THEME"
       xcrun swiftc -swift-version 5 capture/Display.swift -o "$RUNNER_TEMP/size"
