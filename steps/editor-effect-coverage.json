@@ -1,0 +1,21 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.settings.screenEffects","wait":1960,"shot":"effects","method":"click"},
+  {"id":"editor.motion.diagonalFocus","wait":850,"shot":"depth","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1827,202],"wait":830,"shot":"manual"},
+  {"id":"editor.motion.vignette","wait":850,"shot":"all","method":"click"},
+  {"id":"editor.motion.texture.crt","wait":850,"shot":"crt","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,-1120],"wait":780,"shot":"crt-end"},
+  {"id":"editor.motion.texture.macro","wait":850,"shot":"macro","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,-1120],"wait":820,"shot":"macro-end"},
+  {"id":"editor.effects.compare","wait":850,"shot":"compare","method":"click"},
+  {"id":"editor.effects.compare","wait":850,"shot":"original","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,1800],"wait":770,"shot":"top"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1855,123],"wait":830,"shot":"shots"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1759,123],"wait":830,"shot":"range"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,-1120],"wait":780,"shot":"range-end"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,1800],"wait":760,"shot":"range-again"},
+  {"id":"editor.motion.texture.film","wait":850,"shot":"range-film","method":"click"},
+  {"label":"定位到选区中间","wait":850,"shot":"seek","method":"click"},
+  {"label":"删除画面效果","wait":850,"shot":"deleted","method":"click"}
+]

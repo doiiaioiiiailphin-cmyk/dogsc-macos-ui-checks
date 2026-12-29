@@ -1,0 +1,15 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.settings.motion","wait":850,"shot":"home","method":"click"},
+  {"label":"屏幕 3D","wait":1390,"shot":"3d","method":"click"},
+  {"label":"在播放头添加屏幕 3D","wait":850,"shot":"insert","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,-1120],"wait":710,"shot":"lower"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,1800],"wait":690,"shot":"top"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1758,124],"wait":830,"shot":"transition"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,-1120],"wait":720,"shot":"transition-end"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,1800],"wait":650,"shot":"transition-top"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1859,124],"wait":1750,"shot":"fx"},
+  {"id":"editor.motion.texture.macro","wait":850,"shot":"fx-macro","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,-1120],"wait":710,"shot":"fx-end"},
+  {"id":"editor.settings.back","wait":850,"shot":"back","method":"click"}
+]

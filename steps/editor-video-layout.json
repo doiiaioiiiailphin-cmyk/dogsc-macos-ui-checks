@@ -1,0 +1,18 @@
+[
+  {"label":"跳过引导","wait":980,"shot":"overview"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[211,769],"wait":850,"shot":"small"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"铺满画布","wait":850,"shot":"filled"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"圆角矩形","wait":850,"shot":"rounded"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"圆形","wait":850,"shot":"circle"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,420,-1050],"wait":850,"shot":"lower"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"视频在上","wait":850,"shot":"video-front"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"摄像头在上","wait":850,"shot":"camera-front"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,420,1320],"wait":850,"shot":"circle-top"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"缩为小窗","wait":850,"shot":"shrink"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"矩形","wait":850,"shot":"rectangle"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1190,769],"wait":850,"shot":"framed"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,420,-992],"wait":850,"shot":"framed-lower"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,420,202],"wait":850,"shot":"framed-middle"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,420,1290],"wait":850,"shot":"framed-top"}
+]
+

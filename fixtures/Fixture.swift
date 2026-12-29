@@ -247,11 +247,29 @@ private enum Fixture {
                                              to: package.appendingPathComponent(path))
             camera = ProjectMediaReference(relativePath: path)
         }
+        var videos: [VideoClip] = []
+        if ProcessInfo.processInfo.environment["DOGSC_VIDEO_FIXTURE"] == "1" {
+            let path = "assets/fixture-video.mp4"
+            try FileManager.default.copyItem(at: package.appendingPathComponent(videoPath),
+                                             to: package.appendingPathComponent(path))
+            var small = VideoClip(timing: OverlayTiming(startTime: 0, duration: 4.5),
+                                  sourcePath: path, sourceStart: 1,
+                                  position: NormalizedPoint(x: 0.78, y: 0.76), width: 0.32)
+            small.sourceFileEnd = Double(seconds)
+            var framed = VideoClip(timing: OverlayTiming(startTime: 4.75, duration: 3.5),
+                                   sourcePath: path, sourceStart: 0.25,
+                                   position: NormalizedPoint(x: 0.55, y: 0.44), width: 0.64)
+            framed.sourceFileEnd = Double(seconds)
+            framed.maskShape = .rounded
+            framed.contentScale = 1.35
+            framed.cameraMode = .videoInFront
+            videos = [small, framed]
+        }
         var project = RecorderProject(
             title: base, capture: CaptureConfiguration(source: .display, captureFrameRate: .fps30, captureCodec: .h264,
                                                       recordsSystemAudio: true, recordsMicrophone: false, recordsCamera: camera != nil),
             timeline: ProjectTimeline(sourceSequence: .edited(segments), stickerClips: stickers,
-                                      animationClips: animations, subtitleCues: captions,
+                                      animationClips: animations, videoClips: videos, subtitleCues: captions,
                                       subtitleStyle: SubtitleStyle(showsSecondary: true)),
             media: ProjectMediaManifest(screen: ProjectMediaReference(relativePath: videoPath),
                                         camera: camera,
@@ -270,7 +288,7 @@ private enum Fixture {
         try ProjectValidator.validate(copy)
         guard copy.version == 28, case let .edited(seq) = copy.timeline.sourceSequence,
               seq.count == 4, copy.timeline.subtitleCues == captions, copy.timeline.stickerClips == stickers,
-              copy.timeline.animationClips == animations, copy.media?.camera == camera,
+              copy.timeline.animationClips == animations, copy.timeline.videoClips == videos, copy.media?.camera == camera,
               copy.media?.screen.relativePath == videoPath, copy.media?.pointerEvents?.relativePath == pointerPath
         else { throw Failure("Native RecorderCore round trip failed") }
         let srt = """

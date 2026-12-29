@@ -1,0 +1,20 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.settings.motion","wait":1550,"shot":"home","method":"click"},
+  {"label":"缓推","wait":850,"shot":"push","method":"click"},
+  {"label":"手动定位","wait":850,"shot":"manual","method":"click"},
+  {"label":"连续","wait":850,"shot":"follow","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,-1120],"wait":710,"shot":"lower"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,1800],"wait":690,"shot":"top"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1758,124],"wait":830,"shot":"transition"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,-1120],"wait":720,"shot":"transition-end"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,1800],"wait":650,"shot":"transition-top"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1859,124],"wait":1580,"shot":"fx"},
+  {"id":"editor.motion.texture.crt","wait":850,"shot":"fx-crt","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,-1120],"wait":710,"shot":"fx-end"},
+  {"label":"沿用默认效果","wait":850,"shot":"fx-restored","method":"click"},
+  {"id":"editor.settings.back","wait":850,"shot":"back","method":"click"},
+  {"label":"拉远","wait":850,"shot":"pull","method":"click"},
+  {"id":"editor.settings.back","wait":850,"shot":"pull-back","method":"click"},
+  {"label":"定格放大","wait":850,"shot":"freeze","method":"click"}
+]
