@@ -121,9 +121,12 @@ struct Probe {
             try png(NSBitmapImageRep(cgImage:data),name,k)
         }
     }
-    static func playhead(_ name: String) throws -> [Command] {
+    static func playhead(_ name: String, _ appearance: NSAppearance) throws -> [Command] {
         let knobLayer = CAShapeLayer(), knobDot = CALayer()
-''' + span("playhead","head",252,273) + span("playheadColor","head",295,297) + r'''
+''' + span("playhead","head",252,273) + r'''
+        appearance.performAsCurrentDrawingAppearance {
+''' + span("playheadColor","head",295,297) + r'''
+        }
         try layer(knobLayer,name)
         return Command.read(grip)
     }
@@ -164,6 +167,7 @@ struct Probe {
                 let elapsed = CACurrentMediaTime() - start
                 tick(elapsed)
                 host.layoutSubtreeIfNeeded()
+                window.displayIfNeeded()
                 host.displayIfNeeded()
                 CATransaction.flush()
                 actual.append(CACurrentMediaTime() - start)
@@ -182,6 +186,7 @@ struct Probe {
     }
     static func main() throws {
         _ = NSApplication.shared
+        print("Host reduceMotion =",NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         var commands:[String:[Command]] = [:]
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -192,7 +197,7 @@ struct Probe {
             NSApp.appearance = appearance
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            commands["playhead"] = try playhead("playhead.\(name)")
+            commands["playhead"] = try playhead("playhead.\(name)",appearance)
             commands["arc"] = try progress("arc.\(name)",appearance)
             CATransaction.commit()
             for (phase,label) in [(RecorderTakeIndicator.Phase.preparing,"preparing"),(.live,"live"),
@@ -237,6 +242,11 @@ out, work = map(Path,sys.argv[1:])
 meta = json.loads((work/"source.json").read_bytes())
 meta["sha256"] = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in out.iterdir() if p.is_file()}
 if len(meta["sha256"]) != 1087: raise SystemExit("Incomplete frame inventory")
+for k in ["light","dark"]:
+    for prefix in ["count.3","count.5","pulse"]:
+        for scale in [1,2]:
+            hashes = {meta["sha256"][p.name] for p in out.glob(f"{prefix}.{k}.*.{scale}x.png")}
+            print("Distinct rendered frames",prefix,k,scale,len(hashes))
 (out/"manifest.json").write_text(json.dumps(meta,indent=2,sort_keys=True)+"\n",encoding="utf8")
 print("Verified",len(meta["sha256"]),"assets")
 PY

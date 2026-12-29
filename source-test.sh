@@ -20,6 +20,7 @@ case "$CASE" in
     cp "$RUNNER_TEMP/layers/"{"$THEME.json","$THEME.layers"} "$out/layers/"
     ;;
   indicators)
+    bash motion.sh
     bash capture/indicators.sh "$src" "$RUNNER_TEMP/indicators"
     test -s "$RUNNER_TEMP/indicators/manifest.json"
     mv "$RUNNER_TEMP/indicators" "$out/indicators"
