@@ -1,0 +1,9 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.settings.background","wait":720,"shot":"background","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1795,344],"wait":850,"shot":"animated"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1658,431],"wait":770,"shot":"pattern1"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1752,431],"wait":770,"shot":"pattern2"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1849,431],"wait":770,"shot":"pattern3"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1750,510,-635],"wait":710,"shot":"lower"}
+]

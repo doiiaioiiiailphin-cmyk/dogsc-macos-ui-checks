@@ -1,0 +1,18 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.programme.sound","wait":740,"shot":"sound","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1750,510,-620],"wait":540,"shot":"low"},
+  {"id":"editor.audio.motion.voice","wait":650,"shot":"motion-list","method":"click"},
+  {"key":"esc","wait":330},
+  {"id":"editor.audio.clicks.voice","wait":640,"shot":"click-list","method":"click"},
+  {"key":"esc","wait":350},
+  {"id":"editor.audio.typing.voice","wait":690,"shot":"typing-list","method":"click"},
+  {"key":"esc","wait":390},
+  {"id":"editor.audio.motion","wait":720,"shot":"motion-on","method":"click"},
+  {"id":"editor.audio.clicks","wait":620,"shot":"click-on","method":"click"},
+  {"id":"editor.audio.typing","wait":650,"shot":"typing-on","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1750,510,-880],"wait":680,"shot":"expanded"},
+  {"id":"editor.audio.matchLoudness","wait":670,"shot":"match","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1750,510,1580],"wait":580,"shot":"upper"},
+  {"id":"editor.audio.system.enabled","wait":740,"shot":"muted","method":"click"}
+]

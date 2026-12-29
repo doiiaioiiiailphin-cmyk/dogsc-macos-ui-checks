@@ -1,0 +1,15 @@
+[
+  {"label":"跳过引导","wait":860},
+  {"window":"cn.laogou.dogsc.editor-window","id":"editor.library.标题","shot":"overview","wait":850},
+  {"window":"cn.laogou.dogsc.editor-window","label":"添加标题 醒目","wait":810,"shot":"title"},
+  {"window":"cn.laogou.dogsc.editor-window","id":"editor.title.text","method":"click","wait":670,"shot":"title-edit"},
+  {"key":"esc","wait":480},
+  {"window":"cn.laogou.dogsc.editor-window","label":"选择文字颜色","method":"click","wait":680,"shot":"title-color"},
+  {"key":"esc","wait":490},
+  {"window":"cn.laogou.dogsc.editor-window","label":"章节","wait":670,"shot":"title-change"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"衬线","wait":650,"shot":"title-serif"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1820,410,-765],"wait":670,"shot":"title-bottom"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"滑入","wait":680,"shot":"title-slide"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1820,380,-350],"wait":600,"shot":"title-direction"},
+  {"key":"esc","wait":450}
+]
