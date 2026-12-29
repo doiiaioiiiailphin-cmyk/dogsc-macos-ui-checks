@@ -13,18 +13,35 @@ done
 xcodebuild -version
 xcrun swift --version
 case "$CASE" in
-  scene)
+  scene|optics)
     obj="$RUNNER_TEMP/calibration"
-    mkdir "$obj" "$out/scene"
+    mkdir "$obj" "$out/$CASE"
     target="$(uname -m)-apple-macosx14.0"
     xcrun swiftc -target "$target" -swift-version 6 -package-name DogSC -parse-as-library \
       -module-name RecorderCore -emit-library -static -emit-module \
       -emit-module-path "$obj/RecorderCore.swiftmodule" -o "$obj/libRecorderCore.a" \
       "$src"/Sources/RecorderCore/*.swift
-    xcrun swiftc -target "$target" -swift-version 5 -parse-as-library \
-      -I "$obj" -L "$obj" -lRecorderCore capture/SceneChecks.swift -o "$obj/check"
-    "$obj/check" "$out/scene"
-    test -s "$out/scene/scene-10.json"
+    if [[ "$CASE" == optics ]]; then
+      engine="$src/Sources/DogSCApp/MediaEngine"
+      {
+        echo 'import CoreImage'
+        echo 'import CoreImage.CIFilterBuiltins'
+        echo 'import RecorderCore'
+        echo 'enum SharedFrameRenderer {'
+        sed -n '603,717p;1606,1625p' "$engine/SharedFrameRenderer.swift"
+        echo '}'
+      } > "$obj/Optics.swift"
+      xcrun swiftc -target "$target" -swift-version 5 -parse-as-library \
+        -I "$obj" -L "$obj" -lRecorderCore capture/OpticsCheck.swift "$obj/Optics.swift" \
+        "$engine/ScreenOpticsRenderer.swift" -o "$obj/check"
+      "$obj/check" "$out/optics" "$src/Resources/AppIconMaster.png"
+      test -s "$out/optics/sample-10-6.png"
+    else
+      xcrun swiftc -target "$target" -swift-version 5 -parse-as-library \
+        -I "$obj" -L "$obj" -lRecorderCore capture/SceneChecks.swift -o "$obj/check"
+      "$obj/check" "$out/scene"
+      test -s "$out/scene/scene-10.json"
+    fi
     ;;
   tour)
     bash motion.sh
