@@ -13,6 +13,12 @@ done
 xcodebuild -version
 xcrun swift --version
 case "$CASE" in
+  lessons)
+    bash motion.sh
+    bash capture/lessons.sh "$src" "$out/lessons"
+    test -s "$out/lessons/lessons.json"
+    test -s "$out/lessons/ui_lessons.zip"
+    ;;
   popover)
     bash motion.sh
     bash capture/popover.sh "$src" "$out/popover"
