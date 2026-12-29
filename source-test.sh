@@ -13,6 +13,11 @@ done
 xcodebuild -version
 xcrun swift --version
 case "$CASE" in
+  popover)
+    bash motion.sh
+    bash capture/popover.sh "$src" "$out/popover"
+    test -s "$out/popover/popover.json"
+    ;;
   layers)
     bash capture/layers.sh "$src" "$RUNNER_TEMP/layers" "$THEME"
     test -s "$RUNNER_TEMP/layers/$THEME.layers"
@@ -49,7 +54,7 @@ case "$CASE" in
     bash capture/glyphs.sh "$src" "$RUNNER_TEMP/icon-results"
     mv "$RUNNER_TEMP/icon-results" "$out/glyphs"
     ;;
-  build|RecorderViews|EditorViews|WelcomeViews|SettingsViews|TitleViews|SoundViews|CursorViews|MotionViews)
+  build|RecorderViews|RecorderPickers|EditorViews|WelcomeViews|SettingsViews|TitleViews|SoundViews|CursorViews|MotionViews)
     if [[ "$CASE" == MotionViews ]]; then bash motion.sh; fi
     pkg="$RUNNER_TEMP/package"
     mkdir -p "$pkg"
