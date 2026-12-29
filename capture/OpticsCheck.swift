@@ -35,6 +35,36 @@ enum OpticsCheck {
             }
         }
         try JSONEncoder().encode(response).write(to:folder.appendingPathComponent("response.json"))
+        // Calibrate the built-in filter on a half-plane edge. Use the same
+        // working profile and clamped boundary as the call in lensImage.
+        let baseArea=CGRect(x:-16,y:-8,width:8224,height:17)
+        let dark=CIImage(color:.black).cropped(to:baseArea)
+        let bright=CIImage(color:.white).cropped(to:CGRect(x:0,y:-8,width:8208,height:17))
+        let step=bright.composited(over:dark).clampedToExtent()
+        var edges=[[Double]]()
+        for count in 3...250 {
+            let r=Double(count)/20.0
+            let distance=200000.0/r
+            let dst=step.applyingFilter("CIZoomBlur",parameters:[
+                kCIInputCenterKey:CIVector(x:-distance,y:0.5),kCIInputAmountKey:r])
+            var buf=[Float](repeating:0,count:8192*4)
+            buf.withUnsafeMutableBytes { storage in
+                context.render(dst,toBitmap:storage.baseAddress!,rowBytes:8192*16,
+                    bounds:CGRect(x:0,y:0,width:8192,height:1),format:.RGBAf,
+                    colorSpace:CGColorSpace(name:CGColorSpace.extendedLinearSRGB))
+            }
+            var row=[r,distance]
+            var prior:Float=0
+            for x in 0..<8192 {
+                if buf[x*4] != prior {
+                    row.append(Double(x))
+                    row.append(Double(buf[x*4]))
+                    prior=buf[x*4]
+                }
+            }
+            edges.append(row)
+        }
+        try JSONEncoder().encode(edges).write(to:folder.appendingPathComponent("edge.json"))
         let field=CIImage(color:CIColor(red:0.31,green:0.57,blue:0.73)).cropped(to:bounds)
         let source=image.transformed(by:CGAffineTransform(scaleX:320/image.extent.width,y:320/image.extent.height))
             .transformed(by:CGAffineTransform(translationX:174,y:17)).composited(over:field)
