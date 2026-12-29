@@ -1,0 +1,20 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.library.字幕","wait":770,"shot":"closed"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[211,810],"wait":810,"shot":"cue-one"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"系统默认","method":"click","wait":820,"shot":"cue-font"},
+  {"key":"esc","wait":480},
+  {"window":"cn.laogou.dogsc.editor-window","label":"选择文字颜色","method":"click","wait":800,"shot":"cue-color"},
+  {"key":"esc","wait":480},
+  {"window":"cn.laogou.dogsc.editor-window","label":"粗体","method":"click","wait":740,"shot":"override"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1810,435,-350],"wait":610,"shot":"override-bottom"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"恢复全片字幕样式","wait":750,"shot":"reset"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"本条字幕的样式","method":"click","wait":700,"shot":"fold"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"全部字幕的样式","method":"click","wait":720,"shot":"style-open"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"系统默认","method":"click","wait":810,"shot":"all-font"},
+  {"key":"esc","wait":490},
+  {"window":"cn.laogou.dogsc.editor-window","label":"选择文字颜色","method":"click","wait":780,"shot":"all-color"},
+  {"key":"esc","wait":510},
+  {"window":"cn.laogou.dogsc.editor-window","label":"更多字幕操作","method":"click","wait":750,"shot":"all-menu"},
+  {"key":"esc","wait":500}
+]
