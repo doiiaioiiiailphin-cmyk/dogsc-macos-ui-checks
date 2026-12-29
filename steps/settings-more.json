@@ -1,0 +1,106 @@
+[
+  {
+    "key": "cmd+,",
+    "wait": 810
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "id": "settings.section.editor",
+    "wait": 850
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      830
+    ],
+    "wait": 670,
+    "shot": "settings-editor-top"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "click": [
+      422,
+      395
+    ],
+    "wait": 730,
+    "shot": "settings-editor-resolution-menu"
+  },
+  {
+    "key": "esc",
+    "wait": 500
+  },
+  {
+    "key": "cmd+,",
+    "wait": 810
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "id": "settings.section.editor",
+    "wait": 770
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      -830
+    ],
+    "wait": 750,
+    "shot": "settings-editor-cache"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "click": [
+      422,
+      382
+    ],
+    "wait": 730,
+    "shot": "settings-editor-cache-menu"
+  },
+  {
+    "key": "esc",
+    "wait": 500
+  },
+  {
+    "key": "cmd+,",
+    "wait": 810
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "id": "settings.section.shortcuts",
+    "wait": 760
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "label": "搜索快捷键或操作",
+    "method": "click",
+    "shot": "settings-shortcuts-focus",
+    "wait": 550
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "id": "settings.back",
+    "wait": 710
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "id": "editor.appearance",
+    "method": "click",
+    "wait": 780,
+    "shot": "settings-overview-dark"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "id": "editor.appearance",
+    "method": "click",
+    "wait": 780,
+    "shot": "settings-overview-light"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "id": "settings.close",
+    "wait": 520
+  }
+]

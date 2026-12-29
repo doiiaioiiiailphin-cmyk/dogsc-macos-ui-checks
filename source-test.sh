@@ -1,0 +1,39 @@
+#!/bin/bash
+set -euo pipefail
+test -n "$RUNNER_TEMP"
+out="$RUNNER_TEMP/evidence"
+src="$RUNNER_TEMP/source"
+case "$CASE" in
+  glyphs)
+    bash capture/glyphs.sh "$src" "$RUNNER_TEMP/icon-results"
+    mv "$RUNNER_TEMP/icon-results" "$out/glyphs"
+    ;;
+  build|RecorderViews|EditorViews|WelcomeViews|SettingsViews)
+    pkg="$RUNNER_TEMP/package"
+    mkdir -p "$pkg"
+    git -C "$src" archive HEAD | tar -xf - -C "$pkg"
+    cmp "$src/Package.swift" "$pkg/Package.swift"
+    if [[ "$CASE" == build ]]; then
+      swift build --package-path "$pkg" --product DogSC --disable-automatic-resolution --jobs 3
+      echo "Built DogSC" > "$out/build-status.txt"
+    else
+      test -f "tests/$CASE.swift"
+      mkdir -p "$pkg/Tests/DogSCAppTests" "$out/$CASE"
+      cp "tests/$CASE.swift" "$pkg/Tests/DogSCAppTests/"
+      export DOGSC_UI_OUT="$out/$CASE"
+      export DOGSC_TEST_APPEARANCE="$THEME"
+      xcrun swiftc -swift-version 5 capture/Display.swift -o "$RUNNER_TEMP/size"
+      "$RUNNER_TEMP/size" --hold 1650 > "$out/display.json" &
+      display_pid=$!
+      trap 'kill "$display_pid" 2>/dev/null || true' EXIT
+      swift test --package-path "$pkg" --disable-automatic-resolution --jobs 3 --filter "$CASE"
+      test -n "$(find "$out/$CASE" -name '*.png' -print -quit)"
+    fi
+    diff -qr "$src/Sources" "$pkg/Sources"
+    diff -qr "$src/Resources" "$pkg/Resources"
+    cmp "$src/Package.swift" "$pkg/Package.swift"
+    ;;
+  *) exit 64 ;;
+esac
+test -z "$(git -C "$src" status --porcelain)"
+echo 'Upstream untouched' > "$out/verified.txt"

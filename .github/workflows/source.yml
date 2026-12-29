@@ -1,0 +1,47 @@
+name: Upstream SwiftUI tests
+run-name: ${{ inputs.case }} / ${{ inputs.appearance }}
+on:
+  workflow_dispatch:
+    inputs:
+      case:
+        type: choice
+        options: [glyphs, build, RecorderViews, EditorViews, WelcomeViews, SettingsViews]
+        required: true
+        default: glyphs
+      appearance:
+        type: choice
+        options: [light, dark]
+        default: light
+        required: true
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: macos-26
+    timeout-minutes: 26
+    env:
+      CASE: ${{ inputs.case }}
+      THEME: ${{ inputs.appearance }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify source version
+        run: |
+          set -eu
+          test "$(uname -m)" = arm64
+          mkdir "$RUNNER_TEMP/evidence"
+          sw_vers
+          xcodebuild -version
+          xcrun swift --version
+          bash upstream.sh
+      - name: Exercise original Swift code
+        run: bash source-test.sh
+      - name: Save UI evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dogsc-native
+          path: ${{ runner.temp }}/evidence/
+          retention-days: 1
+          if-no-files-found: warn

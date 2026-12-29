@@ -105,6 +105,8 @@ private final class Owner {
     let pid: pid_t
     let bundle: String
     let app: NSRunningApplication
+    private var previous: [String]?
+    private(set) var observations: [JSON] = []
     init(_ pid: pid_t) throws {
         guard let app = NSRunningApplication(processIdentifier: pid), !app.isTerminated,
               let name = app.bundleIdentifier, ["cn.laogou.dogsc", "cn.laogou.dogsc.dev"].contains(name),
@@ -130,7 +132,18 @@ private final class Owner {
         try check()
         let raw = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
         try check()
-        return (raw.windows.filter { self.owns($0) }, raw.displays.map { $0.frame })
+        let windows = raw.windows.filter { self.owns($0) }
+        let signature = windows.map { "\($0.windowID)/\($0.windowLayer)/\($0.frame)" }.sorted()
+        if signature != previous {
+            previous = signature
+            let entries: [JSON] = windows.map { w in
+                ["id": Int(w.windowID), "layer": Int(w.windowLayer), "box": rectangle(w.frame),
+                 "title": w.title ?? ""]
+            }
+            observations.append(["hostTicks": String(mach_absolute_time()),
+                                 "appActive": app.isActive, "windows": entries])
+        }
+        return (windows, raw.displays.map { $0.frame })
     }
 
     func find(_ request: Request) async throws -> SCWindow {
@@ -359,6 +372,10 @@ private final class Sink: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked
 @MainActor
 private func record(_ options: Request, into manifest: inout JSON) async throws {
     let owner = try Owner(options.pid)
+    defer { manifest["observations"] = owner.observations }
+    manifest["reduceMotion"] = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    manifest["stageLayer"] = NSWindow.Level.mainMenu.rawValue + 1
+    manifest["appActiveAtStart"] = owner.app.isActive
     try owner.check()
     manifest["bundleIdentifier"] = owner.bundle
     manifest["watchTicks"] = String(mach_absolute_time())
