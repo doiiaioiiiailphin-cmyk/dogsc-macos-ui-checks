@@ -25,19 +25,22 @@ else
     done
     "$RUNNER_TEMP/grab" "$pid" "$out/opening" intro 80 54 68 || echo "Optional sequence unavailable"
   fi
-  sleep 6
+  if [[ "$SCENE" == opening ]]; then sleep 11; else sleep 6; fi
 fi
 if [[ "$SCENE" == opening ]]; then
   pid=$(pgrep -x DogSC)
   if [[ -x "$RUNNER_TEMP/clip" ]]; then
-    "$RUNNER_TEMP/clip" "$pid" "$out/animation" "$THEME" intro 3900 8500 60 &
+    "$RUNNER_TEMP/clip" "$pid" "$out/animation" "$THEME" replay 3900 11000 60 &
     clip_pid=$!
-    for i in {1..150}; do
+    for i in {1..310}; do
       if [[ -s "$out/animation/$THEME.ready" ]] || ! kill -0 "$clip_pid" 2>/dev/null; then break; fi
       sleep .05
     done
+    if [[ ! -s "$out/animation/$THEME.ready" ]]; then wait "$clip_pid" || true; exit 1; fi
+  else
+    exit 1
   fi
 fi
 "$RUNNER_TEMP/walk" "$out/$SCENE" "steps/$SCENE.json"
-if [[ -n "${clip_pid:-}" ]]; then wait "$clip_pid" || echo "No alpha clip"; fi
+if [[ -n "${clip_pid:-}" ]]; then wait "$clip_pid"; fi
 codesign --verify --deep --strict "$app"
