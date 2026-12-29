@@ -1,0 +1,26 @@
+[
+  {"label":"跳过引导","wait":890},
+  {"id":"editor.settings.camera","wait":920,"shot":"camera"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,440,-1580],"wait":830,"shot":"lower"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1660,652],"wait":830,"shot":"sync"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,440,-1600],"wait":830,"shot":"sync-options"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,440,2350],"wait":830},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,440,-359],"wait":830,"shot":"sync-position"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1650,652],"wait":830,"shot":"sync-back"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,440,3200],"wait":830},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,440,-1530],"wait":830,"shot":"lower-reset"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1660,594],"wait":830,"shot":"mask"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,440,-1950],"wait":830,"shot":"mask-options"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,440,3000],"wait":830},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,440,-359],"wait":830,"shot":"mask-position"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1660,594],"wait":830,"shot":"mask-back"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,440,3200],"wait":830},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,440,-1510],"wait":830,"shot":"lower-again"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1656,536],"wait":830,"shot":"zoom"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,440,-1800],"wait":830,"shot":"zoom-options"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,440,3200],"wait":830},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,440,-359],"wait":830,"shot":"layout-buttons"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"全屏","wait":830,"shot":"motion","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1780,440,-2200],"wait":830,"shot":"motion-lower"}
+]
+
