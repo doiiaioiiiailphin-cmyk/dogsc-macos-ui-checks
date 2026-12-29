@@ -13,6 +13,19 @@ done
 xcodebuild -version
 xcrun swift --version
 case "$CASE" in
+  scene)
+    obj="$RUNNER_TEMP/calibration"
+    mkdir "$obj" "$out/scene"
+    target="$(uname -m)-apple-macosx14.0"
+    xcrun swiftc -target "$target" -swift-version 6 -package-name DogSC -parse-as-library \
+      -module-name RecorderCore -emit-library -static -emit-module \
+      -emit-module-path "$obj/RecorderCore.swiftmodule" -o "$obj/libRecorderCore.a" \
+      "$src"/Sources/RecorderCore/*.swift
+    xcrun swiftc -target "$target" -swift-version 5 -parse-as-library \
+      -I "$obj" -L "$obj" -lRecorderCore capture/SceneChecks.swift -o "$obj/check"
+    "$obj/check" "$out/scene"
+    test -s "$out/scene/scene-10.json"
+    ;;
   tour)
     bash motion.sh
     python3 capture/tour.py "$src" "$out/tour"
