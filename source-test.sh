@@ -45,7 +45,7 @@ case "$CASE" in
     bash capture/glyphs.sh "$src" "$RUNNER_TEMP/icon-results"
     mv "$RUNNER_TEMP/icon-results" "$out/glyphs"
     ;;
-  build|RecorderViews|EditorViews|WelcomeViews|SettingsViews|TitleViews|SoundViews)
+  build|RecorderViews|EditorViews|WelcomeViews|SettingsViews|TitleViews|SoundViews|CursorViews)
     pkg="$RUNNER_TEMP/package"
     mkdir -p "$pkg"
     git -C "$src" archive HEAD | tar -xf - -C "$pkg"
