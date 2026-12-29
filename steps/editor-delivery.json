@@ -1,0 +1,14 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"label":"导出","window":"cn.laogou.dogsc.editor-window","wait":1600},
+  {"label":"仅声音、剪辑后的混音 · M4A","wait":1200,"shot":"sound-only"},
+  {"label":"视频、画面和混音 · MP4","wait":850},
+  {"label":"更改文件名","wait":800,"shot":"rename"},
+  {"label":"完成改名","wait":750},
+  {"label":"开始导出视频","wait":380,"shot":"starting"},
+  {"wait":1600,"shot":"running"},
+  {"wait":4200,"shot":"progress"},
+  {"wait":10500,"shot":"result"},
+  {"wait":16000,"shot":"completed"},
+  {"label":"完成","wait":900,"shot":"after"}
+]
