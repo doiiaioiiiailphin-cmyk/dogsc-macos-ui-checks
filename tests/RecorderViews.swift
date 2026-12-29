@@ -5,6 +5,7 @@ import AppKit
 import CoreVideo
 import Foundation
 import RecorderCore
+import SwiftUI
 import XCTest
 @testable import DogSCApp
 
@@ -41,7 +42,8 @@ final class RecorderViews: XCTestCase {
         }
         let dark = ProcessInfo.processInfo.environment["DOGSC_TEST_APPEARANCE"] == "dark"
         app.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-        _ = AppLocalization.shared.apply(.simplifiedChinese)
+        let english = ProcessInfo.processInfo.environment["DOGSC_TEST_LANGUAGE"] == "en"
+        _ = AppLocalization.shared.apply(english ? .english : .simplifiedChinese)
         store.set(CaptureSource.display.rawValue, forKey: key)
         let providers = CaptureSetupProviders(
             displays: { [] }, windows: { [] }, screenDevices: { [] },
@@ -114,6 +116,8 @@ final class RecorderViews: XCTestCase {
         try await settle(820)
         try snapshot(owner.window, "bar-recording", model, folder)
         try await popover(owner.window, "recording-more", "menu-recording-more", model, folder)
+        try await recordingFeatures(owner.window,model,folder)
+        model.startedAt = Date().addingTimeInterval(-42)
         model.isRecordingPaused = true
         model.pauseStartedAt = Date()
         try await settle(600)
@@ -146,6 +150,69 @@ final class RecorderViews: XCTestCase {
         try await cameraSurfaces(model, folder)
         try await notice(model, folder)
         try await reviewSurfaces(model, folder)
+    }
+
+    @MainActor
+    private func recordingFeatures(_ window: NSWindow, _ model: AppModel, _ folder: URL) async throws {
+        // Use only the rendering model. No pointer stream, keystrokes, event
+        // monitors, global hooks, microphone or camera are started.
+        guard model.phase == .recording, model.recordingRuns.active == nil else { return }
+        let signal = model.pointerRecorder.keyboardSignal
+        signal.enabled = true
+        defer { signal.enabled = false; signal.clear() }
+        model.startedAt = Date().addingTimeInterval(-41)
+        try await settle(570)
+        try snapshot(window, "bar-keyboard", model, folder)
+        signal.update(at: 1, recorded: true)
+        model.startedAt = Date().addingTimeInterval(-41)
+        try await settle(390)
+        try snapshot(window, "bar-keyboard-lit", model, folder)
+        signal.update(at: 2, recorded: false, secureInput: true)
+        model.startedAt = Date().addingTimeInterval(-41)
+        try await settle(390)
+        try snapshot(window, "bar-keyboard-secure", model, folder)
+        signal.unavailable(.monitor)
+        model.startedAt = Date().addingTimeInterval(-41)
+        try await settle(390)
+        try snapshot(window, "bar-keyboard-unavailable", model, folder)
+        signal.clear()
+        signal.enabled = false
+        try await settle(530)
+        // RecordingTakeAction.confirmation requires a generation ID. This is
+        // the pure value type in RecordingRun.swift, not the capture engine.
+        // Install a token for the synchronous factory calls only, release it
+        // before rendering, and never execute any dialog action.
+        let config = CaptureConfiguration(recordsSystemAudio: false, recordsMicrophone: false,
+                                          recordsCamera: true, cameraDeviceID: "fixture-no-device")
+        let plan = try RecordingPlan(cameraOnly: config)
+        let token = model.recordingRuns.begin(plan)
+        let dialogs = [("restart",RecordingTakeAction.restart.confirmation(for: model)),
+                       ("discard",RecordingTakeAction.discard.confirmation(for: model))]
+        let removed = model.recordingRuns.end(token.id)
+        XCTAssertTrue(removed?.startedTracks.isEmpty == true)
+        for (name, value) in dialogs {
+            let dialog = try XCTUnwrap(value)
+            let card = AppDialogCard(dialog: dialog, input: AppDialogInput(""), width: 340, respond: { _ in })
+            let host = NSHostingController(rootView: card)
+            let panel = NSPanel(contentRect: .zero, styleMask: [.borderless,.nonactivatingPanel],
+                                backing: .buffered, defer: false)
+            defer { panel.close() }
+            panel.isReleasedWhenClosed = false
+            panel.isOpaque = false
+            panel.backgroundColor = .clear
+            panel.identifier = NSUserInterfaceItemIdentifier("dogsc.app-dialog")
+            panel.ignoresMouseEvents = true
+            panel.contentViewController = host
+            host.view.layoutSubtreeIfNeeded()
+            let size = host.view.fittingSize
+            panel.setFrame(NSRect(x: window.frame.midX-size.width/2, y: window.frame.midY-size.height/2,
+                                  width:size.width, height:size.height),display:false)
+            host.view.layoutSubtreeIfNeeded()
+            AppWindowSurface.clip(host.view, radius: EditorInterfaceRadius.floating)
+            panel.orderFrontRegardless()
+            try await settle(460)
+            try snapshot(panel, "confirm-" + name, model, folder)
+        }
     }
 
     /// These display-only phases reuse the editing model. Never present an
@@ -216,7 +283,7 @@ final class RecorderViews: XCTestCase {
             settings.set(false, forKey: "cameraStudio.prompter.open")
             try await settle(420)
         }
-        model.errorMessage = "设备已断开"
+        model.errorMessage = appLocalized("设备已断开")
         try await settle(340)
         try snapshot(window, "camera-studio-error", model, folder)
         model.errorMessage = nil
@@ -343,7 +410,7 @@ final class RecorderViews: XCTestCase {
             $0.isVisible && $0.identifier == RecordingCompletionWindowController.windowIdentifier
         })
         try snapshot(panel, "review", model, folder)
-        model.errorMessage = "设备已断开"
+        model.errorMessage = appLocalized("设备已断开")
         try await settle(600)
         try snapshot(panel, "review-error", model, folder)
         model.errorMessage = nil
@@ -385,7 +452,7 @@ final class RecorderViews: XCTestCase {
     private func notice(_ model: AppModel, _ folder: URL) async throws {
         let warning = MicrophoneInterruptionNotice()
         defer { warning.dismiss() }
-        warning.show(reason: "设备已断开")
+        warning.show(reason: appLocalized("设备已断开"))
         try await settle(360)
         if let panel = warning.panel { try snapshot(panel, "microphone-interruption", model, folder) }
     }
@@ -494,7 +561,7 @@ final class RecorderViews: XCTestCase {
               [234,272].contains(Int(root.bounds.height)),
               allViews(root).contains(where: { $0 is NSTextField }),
               allViews(root).contains(where: {
-                  $0 is RecorderMenuButtonNSView && $0.accessibilityLabel() == "项目"
+                  $0 is RecorderMenuButtonNSView && ["项目",appLocalized("项目"),"Projects"].contains($0.accessibilityLabel() ?? "")
               }) else { return false }
         return clickInOwnWindow(panel, root: root, point: NSPoint(x:156,y:root.bounds.height-202))
     }
@@ -575,7 +642,8 @@ final class RecorderViews: XCTestCase {
             "codec": config.captureCodec.rawValue, "mode": UserDefaults.standard.string(forKey: RecorderSourceMode.preferenceKey) ?? "",
             "phase": String(describing: model.phase), "paused": model.isRecordingPaused,
             "stage": String(describing: model.recorderTransitionStage), "locale": AppLocalization.shared.locale.identifier,
-            "appearance": window.effectiveAppearance.name.rawValue
+            "appearance": window.effectiveAppearance.name.rawValue,
+            "localizedFileLabel": appLocalized("文件与画质")
         ]
         let row: [String: Any] = [
             "file": file, "id": window.windowNumber, "identifier": window.identifier?.rawValue ?? "",

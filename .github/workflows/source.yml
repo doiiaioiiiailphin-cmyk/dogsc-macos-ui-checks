@@ -1,5 +1,5 @@
 name: Upstream SwiftUI tests
-run-name: ${{ inputs.case }} / ${{ inputs.appearance }}
+run-name: ${{ inputs.case }} / ${{ inputs.appearance }} / ${{ inputs.language }}
 on:
   workflow_dispatch:
     inputs:
@@ -13,6 +13,11 @@ on:
         options: [light, dark]
         default: light
         required: true
+      language:
+        type: choice
+        options: [zh-Hans, en]
+        default: zh-Hans
+        required: true
 permissions:
   contents: read
 jobs:
@@ -22,6 +27,7 @@ jobs:
     env:
       CASE: ${{ inputs.case }}
       THEME: ${{ inputs.appearance }}
+      DOGSC_TEST_LANGUAGE: ${{ inputs.language }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
