@@ -13,6 +13,15 @@ done
 xcodebuild -version
 xcrun swift --version
 case "$CASE" in
+  film)
+    bash capture/film.sh "$src" "$RUNNER_TEMP/film" "$THEME"
+    test -s "$RUNNER_TEMP/film/$THEME.frames"
+    mkdir "$out/film"
+    cp "$RUNNER_TEMP/film/"{source.json,"$THEME.json","$THEME.frames"} "$out/film/"
+    ;;
+  providers)
+    bash capture/providers.sh "$src" "$out/providers"
+    ;;
   signature)
     bash capture/signature.sh "$src" "$out/signature"
     ;;
