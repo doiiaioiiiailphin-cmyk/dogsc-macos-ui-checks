@@ -75,7 +75,7 @@ private struct RunView: View {
                     .animation(Animation(probe), value: trigger.changed)
             }
         }
-        .frame(width: 80, height: 120)
+        .frame(width: 80, height: 240)
     }
 }
 
@@ -103,14 +103,29 @@ final class MotionViews: XCTestCase {
             ("canvasSleep", .easeInOut(duration: 0.26)),
             ("libraryEnter", .timingCurve(0.19, 0.78, 0.22, 1, duration: 0.18).delay(0.065)),
             ("timelineDrop", .timingCurve(0.18, 0.82, 0.26, 1, duration: 0.15)),
-            ("overlayTracks", .timingCurve(0.2, 0, 0, 1, duration: 0.24))
+            ("overlayTracks", .timingCurve(0.2, 0, 0, 1, duration: 0.24)),
+            ("page", AppPageMotion.animation),
+            ("monoOut", .easeOut(duration: 0.075)),
+            ("barArrival", .easeOut(duration: 0.125)),
+            ("barDown", .spring(response: 0.14, dampingFraction: 0.7)),
+            ("barUp", .spring(response: 0.3, dampingFraction: 0.7)),
+            ("cursor", .spring(response: 0.20, dampingFraction: 0.86)),
+            ("crossfade", .easeOut(duration: 0.16)),
+            ("hoverOut", .easeOut(duration: 0.14)),
+            ("configIn", .easeOut(duration: 0.16).delay(0.08)),
+            ("configOut", .easeOut(duration: 0.08)),
+            ("level", .spring(response: 0.18, dampingFraction: 0.6)),
+            ("landed", .easeOut(duration: 0.42)),
+            ("prompter", .easeOut(duration: 0.15)),
+            ("magneticSnap", .easeOut(duration: 0.23)),
+            ("laneRemove", .easeIn(duration: 0.10))
         ]
         let probes: [Probe] = inputs.compactMap { item in
             item.1.map { Probe(key: item.0, upstream: $0) }
         }
         let trigger = Trigger()
         let host = NSHostingController(rootView: RunView(trigger: trigger, probes: probes))
-        let window = NSPanel(contentRect: NSRect(x: 100, y: 150, width: 80, height: 120),
+        let window = NSPanel(contentRect: NSRect(x: 100, y: 150, width: 80, height: 240),
                              styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.ignoresMouseEvents = true
@@ -192,6 +207,121 @@ final class MotionViews: XCTestCase {
                         try image(poster, CGFloat(side), 84, scale, dark, "opening-\(index)-\(side)")
                     }
                 }
+            }
+        }
+    }
+}
+
+import CryptoKit
+import CoreImage
+
+private struct SwitchHost: View {
+    @ObservedObject var trigger: Trigger
+    let dark: Bool
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<4) { index in
+                SkySwitchTrack(isOn: index % 2 == 0 ? trigger.changed : !trigger.changed,
+                               hovered: index >= 2, focused: false)
+                    .frame(width: 35, height: 22)
+            }
+        }
+        .environment(\.colorScheme, dark ? .dark : .light)
+    }
+}
+
+extension MotionViews {
+    @MainActor
+    func testOriginalSwitch() async throws {
+        let app = NSApplication.shared
+        let old = app.appearance
+        defer { app.appearance = old }
+        for dark in [false,true] {
+            let name = dark ? "dark" : "light"
+            let folder = path.appendingPathComponent("switch-\(name)")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            app.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let trigger = Trigger()
+            let host = NSHostingController(rootView: SwitchHost(trigger: trigger, dark: dark))
+            let window = NSPanel(contentRect: NSRect(x: 220,y: 300,width: 35,height: 88),
+                                 styleMask: [.borderless],backing: .buffered,defer: false)
+            window.isReleasedWhenClosed = false
+            window.ignoresMouseEvents = true
+            window.isOpaque = false
+            window.hasShadow = false
+            window.backgroundColor = .clear
+            window.contentViewController = host
+            window.orderFrontRegardless()
+            defer { window.orderOut(nil); window.close() }
+            host.view.layoutSubtreeIfNeeded()
+            window.displayIfNeeded()
+            try await Task.sleep(for: .milliseconds(260))
+            let box = host.view.bounds
+            var result: [(Double,NSBitmapImageRep)] = []
+            let before = try XCTUnwrap(host.view.bitmapImageRepForCachingDisplay(in: box))
+            host.view.cacheDisplay(in: box, to: before)
+            result.append((0,before))
+            let zero = CACurrentMediaTime()
+            trigger.changed = true
+            while CACurrentMediaTime()-zero < 0.30 {
+                try await Task.sleep(for: .milliseconds(4))
+                let bitmap = try XCTUnwrap(host.view.bitmapImageRepForCachingDisplay(in: box))
+                host.view.cacheDisplay(in: box, to: bitmap)
+                result.append((CACurrentMediaTime()-zero,bitmap))
+            }
+            var times = [Double]()
+            for (index,pair) in result.enumerated() {
+                let data = try XCTUnwrap(pair.1.representation(using: .png, properties: [:]))
+                try data.write(to: folder.appendingPathComponent("\(index).png"))
+                times.append(pair.0)
+            }
+            try JSONEncoder().encode(times).write(to: folder.appendingPathComponent("times.json"))
+        }
+    }
+
+    @MainActor
+    func testInteractionPCMHashes() throws {
+        var output = [String:String]()
+        for channel in InteractionSoundChannel.allCases {
+            for choice in channel.choices {
+                let key: String
+                switch choice {
+                case let .motion(m): key = m.rawValue
+                case let .click(c): key = c.rawValue
+                case let .typing(t): key = t.rawValue
+                }
+                let sample = try InteractionAuditionSample(choice)
+                let digest = SHA256.hash(data: sample.data.dropFirst(44))
+                output[key] = digest.map { String(format: "%02x", $0) }.joined()
+            }
+        }
+        try JSONEncoder().encode(output).write(to: path.appendingPathComponent("auditions.json"))
+    }
+
+    @MainActor
+    func testEditorialOpening() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let input = try XCTUnwrap(CIImage(contentsOf: root.appendingPathComponent("Resources/AppIconMaster.png")))
+        let extent = CGRect(x: 0,y: 0,width: 640,height: 360)
+        let picture = input.transformed(by: CGAffineTransform(scaleX: 360/input.extent.width,y: 360/input.extent.height))
+            .transformed(by: CGAffineTransform(translationX: 140, y: 0))
+            .composited(over: CIImage(color: CIColor(red: 0.31,green: 0.57,blue: 0.73)).cropped(to: extent))
+        let context = CIContext()
+        let folder = path.appendingPathComponent("opening")
+        try FileManager.default.createDirectory(at: folder,withIntermediateDirectories:true)
+        func save(_ image: CIImage, _ file: String) throws {
+            let rgb = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+            try context.writePNGRepresentation(of:image,to:folder.appendingPathComponent(file+".png"),format:.RGBA8,colorSpace:rgb)
+        }
+        try save(picture, "input")
+        let focus = NormalizedPoint(x:0.32,y:0.43)
+        for (index,kind) in OpeningSequencePreset.gallery.enumerated() {
+            let settings = OpeningSequence(isEnabled:true,preset:kind,headline:"DogSC 画面",duration:1.5)
+            for step in 0..<15 {
+                let time = Double(step) / 10
+                let layer = try XCTUnwrap(FrameOpening(sequence:settings,time:time,focus:focus))
+                let output = SharedFrameRenderer.renderOpening(picture,layer,extent:extent)
+                try save(output,"preset-\(index)-\(step)")
             }
         }
     }
