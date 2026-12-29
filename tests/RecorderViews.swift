@@ -1,6 +1,8 @@
 // External XCTest for stock DogSC v0.4.3. Copy this file into the temporary
 // package's Tests/DogSCAppTests target. Nothing here draws or replaces a view.
 import AppKit
+@preconcurrency import AVFoundation
+import CoreVideo
 import Foundation
 import RecorderCore
 import XCTest
@@ -140,6 +142,252 @@ final class RecorderViews: XCTestCase {
         try snapshot(owner.window, "bar-saving", model, folder)
         model.phase = .editor
         owner.hide()
+        try await settle(420)
+        try await cameraSurfaces(model, folder)
+        try await notice(model, folder)
+        try await reviewSurfaces(model, folder)
+    }
+
+    /// These display-only phases reuse the editing model. Never present an
+    /// AppDelegate, select a device or send a recording/menu command.
+    @MainActor
+    private func cameraSurfaces(_ model: AppModel, _ folder: URL) async throws {
+        guard !model.configuration.recordsMicrophone, !model.configuration.recordsCamera,
+              model.recordingRuns.active == nil, !model.cameraStudioIsPresented else { return }
+        let screen = NSScreen.main
+        let settings = UserDefaults.standard
+        let shapeKey = AppPreferences.recordingCameraPreviewShapeKey
+        let visibleKey = AppPreferences.recordingCameraPreviewVisibleKey
+        let oldShape = settings.object(forKey: shapeKey)
+        let oldVisible = settings.object(forKey: visibleKey)
+        let oldFrame = settings.object(forKey: "NSWindow Frame DogSC.CameraStudio")
+        let oldOpen = settings.object(forKey: "cameraStudio.prompter.open")
+        let oldPhase = model.phase
+        let oldStage = model.recorderTransitionStage
+        let oldError = model.errorMessage
+        defer {
+            settings.set(oldShape, forKey: shapeKey)
+            settings.set(oldVisible, forKey: visibleKey)
+            settings.set(oldFrame, forKey: "NSWindow Frame DogSC.CameraStudio")
+            settings.set(oldOpen, forKey: "cameraStudio.prompter.open")
+            model.phase = oldPhase
+            model.recorderTransitionStage = oldStage
+            model.errorMessage = oldError
+        }
+        settings.set(true, forKey: visibleKey)
+        for (shape, label) in [(RecordingCameraPreviewShape.circle, "circle"),
+                                (.roundedSquare, "square"), (.sourceAspect, "source")] {
+            settings.set(shape.rawValue, forKey: shapeKey)
+            let preview = CameraPreviewWindowController()
+            defer { preview.releaseResources() }
+            preview.updateSourceSize(width: 640, height: 360)
+            preview.showConnecting(deviceName: "DogSC")
+            try await settle(340)
+            guard let panel = NSApplication.shared.windows.first(where: {
+                $0.isVisible && $0.identifier == cameraPreviewWindowIdentifier
+            }) else { continue }
+            try snapshot(panel, "camera-connecting-" + label, model, folder)
+            preview.showDisconnected(deviceName: "DogSC")
+            try await settle(310)
+            try snapshot(panel, "camera-disconnected-" + label, model, folder)
+        }
+        model.phase = .setup
+        model.recorderTransitionStage = .idle
+        model.isRecordingPaused = false
+        model.pauseStartedAt = nil
+        model.errorMessage = nil
+        settings.removeObject(forKey: "NSWindow Frame DogSC.CameraStudio")
+        settings.set(false, forKey: "cameraStudio.prompter.open")
+        let studio = CameraStudioWindowController(model: model, screen: screen)
+        let window = try XCTUnwrap(studio.window)
+        window.isReleasedWhenClosed = false
+        defer {
+            window.orderOut(nil)
+            window.delegate = nil
+            window.close()
+        }
+        window.orderFrontRegardless()
+        try await settle(620)
+        try snapshot(window, "camera-studio", model, folder)
+        if RecorderMemoController.shared.store.text.isEmpty {
+            settings.set(true, forKey: "cameraStudio.prompter.open")
+            try await settle(480)
+            try snapshot(window, "camera-studio-prompter", model, folder)
+            settings.set(false, forKey: "cameraStudio.prompter.open")
+            try await settle(420)
+        }
+        model.errorMessage = "设备已断开"
+        try await settle(340)
+        try snapshot(window, "camera-studio-error", model, folder)
+        model.errorMessage = nil
+        model.phase = .preparing
+        model.recorderTransitionStage = .checkingPermissions
+        try await settle(390)
+        try snapshot(window, "camera-studio-checking", model, folder)
+        model.recorderTransitionStage = .countdown(3)
+        try await settle(420)
+        try snapshot(window, "camera-studio-countdown", model, folder)
+        model.recorderTransitionStage = .idle
+        model.phase = .recording
+        model.startedAt = Date().addingTimeInterval(-41)
+        try await settle(730)
+        try snapshot(window, "camera-studio-recording", model, folder)
+        model.pauseStartedAt = Date()
+        model.isRecordingPaused = true
+        try await settle(460)
+        try snapshot(window, "camera-studio-paused", model, folder)
+        model.isRecordingPaused = false
+        model.pauseStartedAt = nil
+        model.phase = .finishing
+        model.recorderTransitionStage = .finalizingTracks
+        try await settle(400)
+        try snapshot(window, "camera-studio-finishing", model, folder)
+        model.recorderTransitionStage = .idle
+        model.phase = .setup
+        try await settle(420)
+        // The only control pressed is the original camera settings button
+        // (CameraStudio.swift:266-279). Only this exact stock empty fixture.
+        if let root = window.contentView, window.identifier?.rawValue == "recorder.cameraStudio",
+           root.bounds.size == CGSize(width: 720, height: 515), model.phase == .setup,
+           model.availableCameras.isEmpty, !model.configuration.recordsCamera,
+           !model.configuration.recordsMicrophone {
+            let existing = Set(NSApplication.shared.windows.filter { $0.isVisible }.map { $0.windowNumber })
+            if clickInOwnWindow(window, root: root, point: NSPoint(x:686, y:31)) {
+                try await settle(610)
+                try snapshot(window, "camera-studio-settings-owner", model, folder)
+                if let pop = NSApplication.shared.windows.first(where: {
+                    $0.isVisible && !existing.contains($0.windowNumber) &&
+                    ($0.parent === window || window.childWindows?.contains($0) == true) &&
+                    $0.contentView.map { (280...340).contains(Int($0.bounds.width)) } == true
+                }) {
+                    try snapshot(pop, "camera-studio-settings", model, folder)
+                }
+            }
+        }
+    }
+
+    /// Generate four seconds of solid black in the test's temporary directory.
+    /// No audio input or external assets are attached to this file.
+    @MainActor
+    private func silentMovie(_ url: URL) async throws {
+        let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
+        let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 640, AVVideoHeightKey: 360
+        ])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: video,
+            sourcePixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+                                         kCVPixelBufferWidthKey as String: 640,
+                                         kCVPixelBufferHeightKey as String: 360])
+        let failed = NSError(domain:"DogSCExternalQA", code: 1)
+        guard writer.canAdd(video) else { throw failed }
+        writer.add(video)
+        guard writer.startWriting() else { throw writer.error ?? failed }
+        defer { if writer.status == .writing { writer.cancelWriting() } }
+        writer.startSession(atSourceTime: .zero)
+        var buffer: CVPixelBuffer?
+        guard CVPixelBufferCreate(nil, 640, 360, kCVPixelFormatType_32BGRA, nil, &buffer) == kCVReturnSuccess,
+              let buffer, CVPixelBufferLockBaseAddress(buffer, []) == kCVReturnSuccess else { throw failed }
+        guard let data = CVPixelBufferGetBaseAddress(buffer) else {
+            CVPixelBufferUnlockBaseAddress(buffer, [])
+            throw failed
+        }
+        let count = CVPixelBufferGetBytesPerRow(buffer) * CVPixelBufferGetHeight(buffer) / 4
+        data.initializeMemory(as: UInt32.self, repeating: 0xff000000, count: count)
+        CVPixelBufferUnlockBaseAddress(buffer, [])
+        for index in 0..<8 {
+            for _ in 0..<160 {
+                if video.isReadyForMoreMediaData || writer.status != .writing { break }
+                try await settle(15)
+            }
+            guard video.isReadyForMoreMediaData,
+                  adaptor.append(buffer, withPresentationTime: CMTime(value:Int64(index), timescale:2))
+            else { throw writer.error ?? failed }
+        }
+        writer.endSession(atSourceTime: CMTime(value:4, timescale:1))
+        video.markAsFinished()
+        writer.finishWriting { }
+        for _ in 0..<240 {
+            if writer.status != .writing { break }
+            try await settle(15)
+        }
+        guard writer.status == .completed else { throw writer.error ?? failed }
+    }
+
+    @MainActor
+    private func reviewSurfaces(_ model: AppModel, _ folder: URL) async throws {
+        guard model.recordingRuns.active == nil, model.currentSession == nil, model.recordingURL == nil else { return }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try await silentMovie(url)
+        let originalProject = model.project
+        let oldPhase = model.phase
+        let oldStage = model.recorderTransitionStage
+        let oldError = model.errorMessage
+        let owner = RecordingCompletionWindowController()
+        defer {
+            owner.close()
+            model.phase = oldPhase
+            model.errorMessage = oldError
+            model.recorderTransitionStage = oldStage
+            model.recordingURL = nil
+            model.project = originalProject
+        }
+        model.phase = .recordingComplete
+        model.recorderTransitionStage = .idle
+        model.recordingURL = url
+        model.project.title = "DogSC"
+        model.errorMessage = nil
+        owner.show(model: model, preferredScreen: NSScreen.main)
+        try await settle(1240)
+        let panel = try XCTUnwrap(NSApplication.shared.windows.first {
+            $0.isVisible && $0.identifier == RecordingCompletionWindowController.windowIdentifier
+        })
+        try snapshot(panel, "review", model, folder)
+        model.errorMessage = "设备已断开"
+        try await settle(600)
+        try snapshot(panel, "review-error", model, folder)
+        model.errorMessage = nil
+        try await settle(460)
+        // Access the test controller's own published model, never invoke
+        // save/discard/open or initiate a real recording resolution.
+        guard let card = Mirror(reflecting: owner).children.first(where: {
+            $0.label == "card"
+        })?.value as? RecordingCompletionCardModel else { return }
+        defer { card.state = .take }
+        if let source = model.sourceForReview {
+            card.playback.loadRecording(source, audio: model.project.audio, camera: model.project.camera)
+            for _ in 0..<72 {
+                if card.playback.duration > 0 || card.playback.loadError != nil { break }
+                try await settle(45)
+            }
+            if card.playback.duration > 0 {
+                try await settle(200)
+                try snapshot(panel, "review-seek", model, folder)
+                card.playback.play()
+                try await settle(340)
+                try snapshot(panel, "review-playing", model, folder)
+            }
+            card.playback.unload()
+        }
+        // Toggling the empty error triggers the original size callback.
+        // Only presentation values change. There is no workspace on disk.
+        card.state = .saved(name:"DogSC", folder:"DogSC", url:url)
+        model.errorMessage = ""
+        try await settle(620)
+        try snapshot(panel, "review-saved", model, folder)
+        card.state = .trashed(name:"DogSC")
+        model.errorMessage = nil
+        try await settle(610)
+        try snapshot(panel, "review-trashed", model, folder)
+    }
+
+    @MainActor
+    private func notice(_ model: AppModel, _ folder: URL) async throws {
+        let warning = MicrophoneInterruptionNotice()
+        defer { warning.dismiss() }
+        warning.show(reason: "设备已断开")
+        try await settle(360)
+        if let panel = warning.panel { try snapshot(panel, "microphone-interruption", model, folder) }
     }
 
     @MainActor
