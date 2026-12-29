@@ -13,6 +13,12 @@ done
 xcodebuild -version
 xcrun swift --version
 case "$CASE" in
+  tour)
+    bash motion.sh
+    python3 capture/tour.py "$src" "$out/tour"
+    test -s "$out/tour/ui_tour.zip"
+    test -s "$out/tour/receipt.json"
+    ;;
   lessons)
     bash motion.sh
     bash capture/lessons.sh "$src" "$out/lessons"
