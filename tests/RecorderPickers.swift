@@ -35,6 +35,49 @@ final class RecorderPickers: XCTestCase {
         try await guides(folder)
         try await home(folder)
         try await scripts(folder)
+        try quitLabels(folder)
+    }
+
+    @MainActor
+    private func quitLabels(_ folder: URL) throws {
+        // The complete noninteractive label of the file popover's quit action,
+        // RecorderConfigurationViews.swift:309–312. No Button or quit handler.
+        // AppSettingsRows.swift:168–173 supplies the medium face and foreground.
+        let app = NSApplication.shared
+        let previousAppearance = app.appearance
+        let previousLanguage = AppLanguageSettings.shared.selection
+        defer {
+            _ = AppLocalization.shared.apply(previousLanguage)
+            app.appearance = previousAppearance
+        }
+        let assets = folder.appendingPathComponent("labels", isDirectory: true)
+        try FileManager.default.createDirectory(at: assets, withIntermediateDirectories: true)
+        for code in ["zh", "en"] {
+            _ = AppLocalization.shared.apply(code == "en" ? .english : .simplifiedChinese)
+            for dark in [false, true] {
+                app.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                let label = HStack(spacing: 6) {
+                    Image(systemName: "power").font(.system(size: 12, weight: .medium))
+                    Text(appLocalized("退出DogSC")).lineLimit(1).minimumScaleFactor(0.84)
+                }
+                .font(.appUI(size: 13.5, weight: .medium))
+                .foregroundStyle(EditorTheme.primaryText)
+                .frame(height: 32)
+                .fixedSize()
+                .environment(\.colorScheme, dark ? .dark : .light)
+                let style = dark ? "dark" : "light"
+                for scale in [1, 2] {
+                    let renderer = ImageRenderer(content: label.environment(\.displayScale, CGFloat(scale)))
+                    renderer.scale = CGFloat(scale)
+                    renderer.isOpaque = false
+                    let picture = try XCTUnwrap(renderer.cgImage)
+                    let bitmap = NSBitmapImageRep(cgImage: picture)
+                    let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+                    let name = "quit-\(code)-\(style)-\(scale).png"
+                    try png.write(to: assets.appendingPathComponent(name), options: .atomic)
+                }
+            }
+        }
     }
 
     @MainActor

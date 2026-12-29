@@ -3,7 +3,12 @@
   {"id":"editor.programme.opening","wait":1000,"shot":"inline"},
   {"id":"editor.settings.opening","wait":2200,"shot":"detail","method":"click"},
   {"window":"cn.laogou.dogsc.editor-window","scroll":[1804,590,-520],"wait":720,"shot":"lower"},
-  {"window":"cn.laogou.dogsc.editor-window","scroll":[1804,590,-560],"wait":750,"shot":"end"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1657,534],"wait":720,"shot":"values"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1804,590,-560],"wait":750,"shot":"values-end"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1652,592],"wait":720,"shot":"order"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1804,590,-560],"wait":750,"shot":"order-end"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"延后进入","wait":780,"shot":"moved","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1804,590,-560],"wait":750,"shot":"new-order"},
   {"window":"cn.laogou.dogsc.editor-window","scroll":[1804,590,1100],"wait":660,"shot":"top"},
   {"id":"editor.settings.back","wait":850,"shot":"back","method":"click"}
 ]
