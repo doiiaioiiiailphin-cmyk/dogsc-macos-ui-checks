@@ -1,0 +1,146 @@
+[
+  {
+    "id": "welcome.record",
+    "wait": 1740,
+    "shot": "recorder-entry"
+  },
+  {
+    "label": "打开录制条",
+    "wait": 1310,
+    "shot": "recorder-ready"
+  },
+  {
+    "label": "跳过引导",
+    "wait": 830,
+    "shot": "recorder-display"
+  },
+  {
+    "id": "recorder.config.microphone",
+    "wait": 720,
+    "shot": "recorder-microphone"
+  },
+  {
+    "id": "recorder.config.camera",
+    "wait": 720,
+    "shot": "recorder-camera-input"
+  },
+  {
+    "id": "recorder.config.system-audio",
+    "wait": 720,
+    "shot": "recorder-system-audio"
+  },
+  {
+    "id": "recorder.config.destination",
+    "wait": 720,
+    "shot": "recorder-display-menu"
+  },
+  {
+    "id": "recorder.config.destination",
+    "wait": 400
+  },
+  {
+    "label": "录制模式",
+    "method": "click",
+    "wait": 740,
+    "shot": "recorder-window"
+  },
+  {
+    "id": "recorder.config.destination",
+    "wait": 720,
+    "shot": "recorder-window-menu"
+  },
+  {
+    "label": "文件与画质",
+    "wait": 610,
+    "shot": "recorder-file"
+  },
+  {
+    "label": "画质",
+    "wait": 760,
+    "shot": "recorder-file-expanded"
+  },
+  {
+    "label": "返回",
+    "wait": 610,
+    "shot": "recorder-file-back"
+  },
+  {
+    "id": "recorder.config.destination",
+    "wait": 400
+  },
+  {
+    "label": "录制模式",
+    "method": "click",
+    "wait": 740,
+    "shot": "recorder-area"
+  },
+  {
+    "id": "recorder.config.destination",
+    "wait": 720,
+    "shot": "recorder-area-menu"
+  },
+  {
+    "id": "recorder.config.destination",
+    "wait": 400
+  },
+  {
+    "label": "录制模式",
+    "method": "click",
+    "wait": 740,
+    "shot": "recorder-device"
+  },
+  {
+    "id": "recorder.config.system-audio",
+    "wait": 720,
+    "shot": "recorder-device-audio"
+  },
+  {
+    "id": "recorder.config.destination",
+    "wait": 720,
+    "shot": "recorder-device-menu"
+  },
+  {
+    "id": "recorder.config.destination",
+    "wait": 400
+  },
+  {
+    "label": "录制模式",
+    "method": "click",
+    "wait": 740,
+    "shot": "recorder-camera"
+  },
+  {
+    "id": "recorder.config.camera-beauty",
+    "wait": 720,
+    "shot": "recorder-camera-beauty"
+  },
+  {
+    "id": "recorder.config.destination",
+    "wait": 720,
+    "shot": "recorder-camera-menu"
+  },
+  {
+    "id": "recorder.config.destination",
+    "wait": 400
+  },
+  {
+    "label": "录制模式",
+    "method": "click",
+    "wait": 740,
+    "shot": "recorder-display-revisit"
+  },
+  {
+    "id": "recorder.config.destination",
+    "wait": 400
+  },
+  {
+    "label": "提词器",
+    "wait": 810,
+    "shot": "recorder-memo"
+  },
+  {
+    "label": "收起提词器",
+    "wait": 680,
+    "shot": "recorder-return"
+  }
+]

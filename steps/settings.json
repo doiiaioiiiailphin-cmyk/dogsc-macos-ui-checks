@@ -1,0 +1,297 @@
+[
+  {
+    "key": "cmd+,",
+    "wait": 900,
+    "shot": "settings-overview"
+  },
+  {
+    "id": "settings.section.general",
+    "wait": 760,
+    "shot": "settings-general"
+  },
+  {
+    "label": "界面语言",
+    "window": "cn.laogou.dogsc.settings-window",
+    "method": "click",
+    "wait": 640,
+    "shot": "settings-language-menu"
+  },
+  {
+    "key": "esc",
+    "wait": 400
+  },
+  {
+    "key": "cmd+,",
+    "wait": 700
+  },
+  {
+    "id": "settings.section.recording",
+    "wait": 760,
+    "shot": "settings-recording"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      -360
+    ],
+    "wait": 660,
+    "shot": "settings-recording-lower"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      520
+    ],
+    "wait": 660,
+    "shot": "settings-recording-top"
+  },
+  {
+    "label": "悬浮窗形状",
+    "window": "cn.laogou.dogsc.settings-window",
+    "method": "click",
+    "wait": 640,
+    "shot": "settings-recording-shape-menu"
+  },
+  {
+    "key": "esc",
+    "wait": 400
+  },
+  {
+    "key": "cmd+,",
+    "wait": 700
+  },
+  {
+    "id": "settings.section.recording",
+    "wait": 760,
+    "shot": "settings-recording-inputs"
+  },
+  {
+    "label": "麦克风",
+    "window": "cn.laogou.dogsc.settings-window",
+    "method": "click",
+    "wait": 640,
+    "shot": "settings-microphone-menu"
+  },
+  {
+    "key": "esc",
+    "wait": 400
+  },
+  {
+    "key": "cmd+,",
+    "wait": 700
+  },
+  {
+    "id": "settings.section.editor",
+    "wait": 760,
+    "shot": "settings-editor"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      -360
+    ],
+    "wait": 660,
+    "shot": "settings-editor-lower"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      -360
+    ],
+    "wait": 660,
+    "shot": "settings-editor-cache"
+  },
+  {
+    "label": "缓存上限",
+    "window": "cn.laogou.dogsc.settings-window",
+    "method": "click",
+    "wait": 640,
+    "shot": "settings-editor-cache-menu"
+  },
+  {
+    "key": "esc",
+    "wait": 400
+  },
+  {
+    "key": "cmd+,",
+    "wait": 700
+  },
+  {
+    "id": "settings.section.editor",
+    "wait": 760,
+    "shot": "settings-editor-export"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      830
+    ],
+    "wait": 660,
+    "shot": "settings-editor-top"
+  },
+  {
+    "label": "默认分辨率",
+    "window": "cn.laogou.dogsc.settings-window",
+    "method": "click",
+    "wait": 640,
+    "shot": "settings-editor-resolution-menu"
+  },
+  {
+    "key": "esc",
+    "wait": 400
+  },
+  {
+    "key": "cmd+,",
+    "wait": 700
+  },
+  {
+    "id": "settings.section.shortcuts",
+    "wait": 760,
+    "shot": "settings-shortcuts"
+  },
+  {
+    "id": "editor.shortcuts.split",
+    "wait": 510,
+    "shot": "settings-shortcuts-listening"
+  },
+  {
+    "key": "esc",
+    "wait": 440,
+    "shot": "settings-shortcuts-cancel"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      -318
+    ],
+    "wait": 660,
+    "shot": "settings-shortcuts-1"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      -318
+    ],
+    "wait": 660,
+    "shot": "settings-shortcuts-2"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      -318
+    ],
+    "wait": 660,
+    "shot": "settings-shortcuts-3"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      -318
+    ],
+    "wait": 660,
+    "shot": "settings-shortcuts-4"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      -318
+    ],
+    "wait": 660,
+    "shot": "settings-shortcuts-5"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      -318
+    ],
+    "wait": 660,
+    "shot": "settings-shortcuts-6"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      -318
+    ],
+    "wait": 660,
+    "shot": "settings-shortcuts-7"
+  },
+  {
+    "id": "settings.back",
+    "wait": 550
+  },
+  {
+    "id": "settings.section.permissions",
+    "wait": 760,
+    "shot": "settings-permissions"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      -360
+    ],
+    "wait": 660,
+    "shot": "settings-permissions-lower"
+  },
+  {
+    "id": "settings.back",
+    "wait": 550
+  },
+  {
+    "id": "settings.section.about",
+    "wait": 760,
+    "shot": "settings-about"
+  },
+  {
+    "window": "cn.laogou.dogsc.settings-window",
+    "scroll": [
+      164,
+      350,
+      -360
+    ],
+    "wait": 660,
+    "shot": "settings-about-lower"
+  },
+  {
+    "id": "settings.about.support",
+    "wait": 790,
+    "shot": "settings-support"
+  },
+  {
+    "label": "关闭赞赏码",
+    "wait": 690
+  },
+  {
+    "id": "settings.back",
+    "wait": 550
+  },
+  {
+    "id": "settings.close",
+    "wait": 570
+  }
+]

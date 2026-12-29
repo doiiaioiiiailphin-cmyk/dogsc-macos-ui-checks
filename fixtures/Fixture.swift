@@ -1,0 +1,240 @@
+// A self-contained synthetic recording for the unmodified DogSC v0.4.3 editor.
+// No UI, desktop, input devices, user media or network services are involved.
+import Foundation
+import AVFoundation
+import CoreGraphics
+import CoreVideo
+import ImageIO
+import RecorderCore
+
+private struct Failure: LocalizedError {
+    var errorDescription: String?
+    init(_ reason: String) { errorDescription = reason }
+}
+
+@main
+private enum Fixture {
+    static let width = 1280, height = 720, fps = 30, seconds = 9
+    static let cuts: [Int] = [0, 54, 153, 216, 270]
+    static let movieLength = CMTime(value: 9, timescale: 1)
+    static let base = "DogSC Fixture"
+    static let videoPath = "media/screen-0001.mp4"
+    static let pointerPath = "events/pointer.jsonl"
+
+    static func main() async throws {
+        guard CommandLine.arguments.count == 3 else { throw Failure("Expected icon and output directory") }
+        let input = URL(fileURLWithPath: CommandLine.arguments[1])
+        let output = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true)
+        let package = output.appendingPathComponent(base + ".dogscproject", isDirectory: true)
+        let original = output.appendingPathComponent(base + ".mp4")
+        let picture = output.appendingPathComponent("picture.mov")
+        let audio = output.appendingPathComponent("calibration.wav")
+        let fm = FileManager.default
+        for directory in ["media", "events", "assets", "recovery"] {
+            try fm.createDirectory(at: package.appendingPathComponent(directory), withIntermediateDirectories: true)
+        }
+        guard let decoder = CGImageSourceCreateWithURL(input as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(decoder, 0, nil) else {
+            throw Failure("The original app icon could not be decoded")
+        }
+        try await makePicture(image, at: picture)
+        try writeCalibration(to: audio)
+        try await join(picture, audio, at: original)
+        let clip = package.appendingPathComponent(videoPath)
+        try fm.copyItem(at: original, to: clip)
+        try await checkMovie(clip)
+        try writeProject(package, output)
+    }
+
+    // The only picture content is the supplied AppIconMaster.png on a solid field.
+    static func makePicture(_ image: CGImage, at url: URL) async throws {
+        let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height,
+            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 4_000_000,
+                                              AVVideoMaxKeyFrameIntervalKey: fps,
+                                              AVVideoAllowFrameReorderingKey: false] as [String: Any]
+        ])
+        input.expectsMediaDataInRealTime = false
+        let adapter = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: width, kCVPixelBufferHeightKey as String: height,
+            kCVPixelBufferCGImageCompatibilityKey as String: true,
+            kCVPixelBufferCGBitmapContextCompatibilityKey as String: true
+        ])
+        guard writer.canAdd(input) else { throw Failure("H.264 writer unavailable") }
+        writer.add(input)
+        guard writer.startWriting() else { throw writer.error ?? Failure("Cannot start H.264 writer") }
+        writer.startSession(atSourceTime: .zero)
+        guard let pool = adapter.pixelBufferPool else { throw Failure("Pixel buffer pool unavailable") }
+        let deadline = Date().addingTimeInterval(90)
+        for frame in 0..<(fps * seconds) {
+            while !input.isReadyForMoreMediaData {
+                guard writer.status == .writing, Date() < deadline else {
+                    throw writer.error ?? Failure("H.264 writer stalled")
+                }
+                try await Task.sleep(nanoseconds: 2_000_000)
+            }
+            try autoreleasepool {
+                var optional: CVPixelBuffer?
+                guard CVPixelBufferPoolCreatePixelBuffer(nil, pool, &optional) == kCVReturnSuccess,
+                      let buffer = optional else { throw Failure("Cannot allocate video frame") }
+                try paintOriginal(image, into: buffer, frame: frame)
+                let pts = CMTime(value: CMTimeValue(frame), timescale: CMTimeScale(fps))
+                guard adapter.append(buffer, withPresentationTime: pts) else {
+                    throw writer.error ?? Failure("Cannot encode video frame")
+                }
+            }
+        }
+        writer.endSession(atSourceTime: movieLength)
+        input.markAsFinished()
+        await writer.finishWriting()
+        guard writer.status == .completed else { throw writer.error ?? Failure("Cannot finish video") }
+    }
+
+    static func paintOriginal(_ image: CGImage, into frameBuffer: CVPixelBuffer, frame: Int) throws {
+        guard CVPixelBufferLockBaseAddress(frameBuffer, []) == kCVReturnSuccess else {
+            throw Failure("Cannot lock frame")
+        }
+        defer { CVPixelBufferUnlockBaseAddress(frameBuffer, []) }
+        let flags = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+        guard let ctx = CGContext(data: CVPixelBufferGetBaseAddress(frameBuffer), width: width, height: height,
+                                  bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(frameBuffer),
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: flags) else {
+            throw Failure("Cannot create memory bitmap")
+        }
+        let index = cuts.lastIndex(where: { $0 <= frame }) ?? 0
+        let shade: [CGFloat] = [0.88, 0.74, 0.94, 0.80]
+        let offset: [CGFloat] = [-150, 0, 150, 0]
+        let s = shade[index]
+        ctx.setFillColor(red: s * 0.88, green: s * 0.95, blue: s, alpha: 1)
+        ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        ctx.interpolationQuality = .high
+        let edge: CGFloat = [340, 388, 436, 472][index]
+        let x = CGFloat(width) / 2 + offset[index] - edge / 2
+        ctx.draw(image, in: CGRect(x: x, y: CGFloat(height) / 2 - edge / 2, width: edge, height: edge))
+    }
+
+    // Quiet, deterministic broadband calibration noise with silent gaps. No music or speech.
+    static func writeCalibration(to url: URL) throws {
+        let sampleRate = 48_000
+        let count = AVAudioFrameCount(sampleRate * seconds)
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: Double(sampleRate), channels: 1),
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: count),
+              let samples = buffer.floatChannelData?[0] else { throw Failure("Cannot allocate audio samples") }
+        buffer.frameLength = count
+        var state: UInt32 = 735
+        for i in 0..<Int(count) {
+            state = state &* 1_664_525 &+ 1_013_904_223
+            let t = Double(i) / Double(sampleRate)
+            let active = (0.15...1.8).contains(t) || (2.6...4.35).contains(t) || (5.45...8.65).contains(t)
+            samples[i] = active ? (Float(state >> 8) / 8_388_608.0 - 1.0) * 0.026 : 0
+        }
+        let file = try AVAudioFile(forWriting: url, settings: [
+            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: sampleRate, AVNumberOfChannelsKey: 1,
+            AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false
+        ])
+        try file.write(from: buffer)
+    }
+
+    static func join(_ picture: URL, _ audio: URL, at url: URL) async throws {
+        let composition = AVMutableComposition()
+        for (kind, source) in [(AVMediaType.video, picture), (AVMediaType.audio, audio)] {
+            let asset = AVURLAsset(url: source)
+            guard let original = try await asset.loadTracks(withMediaType: kind).first,
+                  let target = composition.addMutableTrack(withMediaType: kind, preferredTrackID: kCMPersistentTrackID_Invalid)
+            else { throw Failure("Missing source " + kind.rawValue) }
+            try target.insertTimeRange(CMTimeRange(start: .zero, duration: movieLength), of: original, at: .zero)
+        }
+        guard let export = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality),
+              export.supportedFileTypes.contains(.mp4) else { throw Failure("MP4 export unavailable") }
+        export.outputURL = url
+        export.outputFileType = .mp4
+        export.timeRange = CMTimeRange(start: .zero, duration: movieLength)
+        await withCheckedContinuation { (completion: CheckedContinuation<Void, Never>) in
+            export.exportAsynchronously { completion.resume() }
+        }
+        guard export.status == .completed else { throw export.error ?? Failure("MP4 export failed") }
+    }
+
+    static func checkMovie(_ url: URL) async throws {
+        let asset = AVURLAsset(url: url)
+        let duration = try await asset.load(.duration).seconds
+        let videos = try await asset.loadTracks(withMediaType: .video)
+        let sound = try await asset.loadTracks(withMediaType: .audio)
+        guard abs(duration - Double(seconds)) <= 0.04, videos.count == 1, sound.count == 1,
+              let track = videos.first else { throw Failure("Unexpected duration or missing audio/video track") }
+        let size = try await track.load(.naturalSize)
+        let rate = try await track.load(.nominalFrameRate)
+        guard size == CGSize(width: width, height: height), abs(rate - Float(fps)) < 0.1 else {
+            throw Failure("Unexpected frame size or rate")
+        }
+        print("AVFoundation verified \(duration)s, \(size), \(rate)fps, one video and one audio track.")
+    }
+
+    static func writeProject(_ package: URL, _ output: URL) throws {
+        let eventsURL = package.appendingPathComponent(pointerPath)
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        var pointerData = Data()
+        for frame in 0..<(seconds * 60) {
+            let t = Double(frame) / 60
+            let phase = 2 * Double.pi * t / Double(seconds)
+            let point = NormalizedPoint(x: 0.50 - 0.26 * cos(phase), y: 0.48 + 0.13 * sin(phase * 2))
+            let kind: PointerEventKind = (frame == 78 || frame == 337) ? .leftClick : .move
+            let record = PointerEventRecord(time: t, location: point, kind: kind)
+            pointerData.append(try encoder.encode(record))
+            pointerData.append(10)
+        }
+        try pointerData.write(to: eventsURL, options: .atomic)
+        let lines = try Data(contentsOf: eventsURL).split(separator: 10)
+        guard lines.count == 540 else { throw Failure("Unexpected pointer count") }
+        for line in lines { _ = try decoder.decode(PointerEventRecord.self, from: Data(line)) }
+
+        let segments = zip(cuts, cuts.dropFirst()).map { a, b in
+            RecordingSegment(sourceStart: Double(a) / Double(fps), sourceDuration: Double(b - a) / Double(fps))
+        }
+        let captions = [
+            SubtitleCue(timing: OverlayTiming(startTime: 0.05, duration: 1.67),
+                        text: "这是第一段画面", secondaryText: "This is the first shot."),
+            SubtitleCue(timing: OverlayTiming(startTime: 1.82, duration: 2.50),
+                        text: "指针向右移动", secondaryText: "The pointer moves to the right.")
+        ]
+        let project = RecorderProject(
+            title: base, capture: CaptureConfiguration(source: .display, captureFrameRate: .fps30, captureCodec: .h264,
+                                                      recordsSystemAudio: true, recordsMicrophone: false, recordsCamera: false),
+            timeline: ProjectTimeline(sourceSequence: .edited(segments), subtitleCues: captions,
+                                      subtitleStyle: SubtitleStyle(showsSecondary: true)),
+            media: ProjectMediaManifest(screen: ProjectMediaReference(relativePath: videoPath),
+                                        pointerEvents: ProjectMediaReference(relativePath: pointerPath))
+        )
+        try ProjectValidator.validate(project)
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        let projectURL = package.appendingPathComponent("project.json")
+        try encoder.encode(project).write(to: projectURL, options: .atomic)
+        decoder.dateDecodingStrategy = .iso8601
+        let copy = try decoder.decode(RecorderProject.self, from: Data(contentsOf: projectURL))
+        try ProjectValidator.validate(copy)
+        guard copy.version == 28, case let .edited(seq) = copy.timeline.sourceSequence,
+              seq.count == 4, copy.timeline.subtitleCues == captions,
+              copy.media?.screen.relativePath == videoPath, copy.media?.pointerEvents?.relativePath == pointerPath
+        else { throw Failure("Native RecorderCore round trip failed") }
+        let srt = """
+        1
+        00:00:00,050 --> 00:00:01,720
+        这是第一段画面
+        This is the first shot.
+
+        2
+        00:00:01,820 --> 00:00:04,320
+        指针向右移动
+        The pointer moves to the right.
+
+        """
+        try srt.write(to: output.appendingPathComponent(base + ".srt"), atomically: true, encoding: .utf8)
+        print("RecorderCore verified schema \(copy.version), \(seq.count) segments, \(captions.count) bilingual cues, \(lines.count) pointer events.")
+    }
+}
+

@@ -1,0 +1,56 @@
+name: DogSC window walkthrough
+run-name: ${{ inputs.scene }} / ${{ inputs.appearance }}
+on:
+  workflow_dispatch:
+    inputs:
+      scene:
+        required: true
+        default: welcome
+        type: string
+      appearance:
+        type: choice
+        options: [light, dark]
+        default: light
+        required: true
+permissions:
+  contents: read
+jobs:
+  walkthrough:
+    runs-on: macos-26
+    timeout-minutes: 14
+    env:
+      SCENE: ${{ inputs.scene }}
+      THEME: ${{ inputs.appearance }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check test driver
+        run: |
+          set -euo pipefail
+          [[ "$SCENE" =~ ^[a-z0-9-]+$ && -f "steps/$SCENE.json" ]]
+          [[ "$THEME" == light || "$THEME" == dark ]]
+          mkdir "$RUNNER_TEMP/evidence"
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          xcrun swiftc -swift-version 5 walk.swift -o "$RUNNER_TEMP/walk"
+          xcrun swiftc -swift-version 5 capture/Display.swift -o "$RUNNER_TEMP/display"
+      - name: Verify official distribution
+        run: bash prepare.sh
+      - name: Build local project with upstream RecorderCore
+        if: startsWith(inputs.scene, 'editor')
+        run: bash fixture.sh
+      - name: Prepare per-window capture
+        if: inputs.scene == 'welcome'
+        continue-on-error: true
+        run: xcrun swiftc -swift-version 5 -parse-as-library -O -target arm64-apple-macosx14.2 capture/Grab.swift -o "$RUNNER_TEMP/grab"
+      - name: Native application windows and accessibility
+        run: bash drive.sh
+      - name: Save UI evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dogsc-native
+          path: ${{ runner.temp }}/evidence/
+          retention-days: 1
+          if-no-files-found: warn

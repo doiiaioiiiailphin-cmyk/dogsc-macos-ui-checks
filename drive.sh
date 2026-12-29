@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+out="$RUNNER_TEMP/evidence"
+"$RUNNER_TEMP/display" --hold 900 >"$out/display.json" &
+display_pid=$!
+trap 'kill "$display_pid" 2>/dev/null || true' EXIT
+for i in {1..80}; do [[ -s "$out/display.json" ]] && break; sleep .1; done
+cat "$out/display.json"
+defaults write cn.laogou.dogsc AppleLanguages -array zh-Hans
+defaults write cn.laogou.dogsc app.appearance -string "$THEME"
+defaults write cn.laogou.dogsc SUEnableAutomaticChecks -bool false
+app="$RUNNER_TEMP/DogSC.app"
+if [[ "$SCENE" == editor* ]]; then
+  open -n -a "$app" "$RUNNER_TEMP/fixtures/DogSC Fixture.dogscproject"
+  sleep 7
+else
+  open -n "$app"
+  if [[ "$SCENE" == welcome && -x "$RUNNER_TEMP/grab" ]]; then
+    for i in {1..80}; do
+      if pid=$(pgrep -x DogSC); then break; fi
+      sleep .05
+    done
+    "$RUNNER_TEMP/grab" "$pid" "$out/opening" intro 80 54 68 || echo "Optional sequence unavailable"
+  fi
+  sleep 6
+fi
+"$RUNNER_TEMP/walk" "$out/$SCENE" "steps/$SCENE.json"
+codesign --verify --deep --strict "$app"

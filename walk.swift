@@ -1,0 +1,213 @@
+import AppKit
+import ApplicationServices
+import CoreGraphics
+import Foundation
+
+typealias Map = [String:Any]
+guard CommandLine.arguments.count == 3, CGPreflightScreenCaptureAccess(),
+      AXIsProcessTrusted(), CGPreflightPostEventAccess() else { exit(77) }
+let out = URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
+let spec = URL(fileURLWithPath:CommandLine.arguments[2])
+try FileManager.default.createDirectory(at:out,withIntermediateDirectories:true)
+guard let steps = try JSONSerialization.jsonObject(with:Data(contentsOf:spec)) as? [Map],
+      let dog = NSRunningApplication.runningApplications(withBundleIdentifier:"cn.laogou.dogsc").first(where: {
+          $0.executableURL?.lastPathComponent == "DogSC"
+      }) else { exit(2) }
+let pid = dog.processIdentifier
+let app = AXUIElementCreateApplication(pid)
+AXUIElementSetMessagingTimeout(app, 1.0)
+func ax(_ e:AXUIElement, _ key:String) -> AnyObject? {
+    var value:CFTypeRef?
+    if AXUIElementCopyAttributeValue(e,key as CFString,&value) == .success { return value }
+    return nil
+}
+func box(_ e:AXUIElement) -> CGRect {
+    guard let p = ax(e,"AXPosition"), let s = ax(e,"AXSize"),
+          CFGetTypeID(p) == AXValueGetTypeID(), CFGetTypeID(s) == AXValueGetTypeID() else { return .zero }
+    var pt = CGPoint.zero, size = CGSize.zero
+    guard AXValueGetValue(p as! AXValue,.cgPoint,&pt), AXValueGetValue(s as! AXValue,.cgSize,&size),
+          pt.x.isFinite,pt.y.isFinite,size.width.isFinite,size.height.isFinite else { return .zero }
+    return CGRect(origin:pt,size:size)
+}
+func coords(_ r:CGRect) -> [Int] { [r.minX,r.minY,r.width,r.height].map { Int($0.rounded()) } }
+func ownedWindows() -> [Map] {
+    let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly,.excludeDesktopElements], kCGNullWindowID) as? [Map] ?? []
+    return list.compactMap { row in
+        guard let owner = row["kCGWindowOwnerPID"] as? NSNumber, owner.int32Value == pid,
+              let id = row["kCGWindowNumber"] as? NSNumber, let b = row["kCGWindowBounds"] as? Map,
+              let x = b["X"] as? Int, let y = b["Y"] as? Int, let w = b["Width"] as? Int,
+              let h = b["Height"] as? Int, w > 10, h > 10 else { return nil }
+        return ["id":id,"box":[x,y,w,h],"level":row["kCGWindowLayer"] ?? 0,"name":row["kCGWindowName"] ?? ""]
+    }
+}
+struct Node {
+    let element: AXUIElement
+    let depth: Int
+    let role: String
+    let id: String
+    let labels: [String]
+    let rect: CGRect
+    let enabled: Bool
+    let selected: Bool
+    var line: String {
+        let state = (enabled ? "" : " [disabled]") + (selected ? " [selected]" : "")
+        let meta = ([role,id]+labels).filter { !$0.isEmpty }.joined(separator:" | ")
+        return String(repeating:"  ",count:depth)+meta+state+" "+String(describing:coords(rect))
+    }
+    func matches(_ label: String) -> Bool { id == label || labels.contains(label) }
+}
+func tree(_ window: String? = nil) -> [Node] {
+    var result = [Node]()
+    func inspect(_ e:AXUIElement,_ depth:Int) {
+        guard depth <= 40, result.count < 4000 else { return }
+        let role = ax(e,"AXRole") as? String ?? "?"
+        let id = ax(e,"AXIdentifier") as? String ?? ""
+        var labels = [String]()
+        for field in ["AXTitle","AXDescription","AXValue","AXHelp"] where role != "AXSecureTextField" {
+            let item = ax(e,field)
+            if let raw = (item as? String) ?? (item as? NSNumber)?.stringValue, !raw.isEmpty {
+                let s = String(raw.prefix(300)).replacingOccurrences(of:"\n",with:"\\n")
+                if !labels.contains(s) { labels.append(s) }
+            }
+        }
+        let n = Node(element:e,depth:depth,role:role,id:id,labels:labels,rect:box(e),
+                     enabled:(ax(e,"AXEnabled") as? Bool) ?? true,selected:(ax(e,"AXSelected") as? Bool) ?? false)
+        if depth == 0, let window = window, !n.matches(window) { return }
+        result.append(n)
+        for child in ax(e,"AXChildren") as? [AXUIElement] ?? [] { inspect(child,depth+1) }
+    }
+    for w in ax(app,"AXWindows") as? [AXUIElement] ?? [] { inspect(w,0) }
+    return result
+}
+func pause(_ ms:Int) { Thread.sleep(forTimeInterval:Double(min(30000,max(0,ms)))/1000) }
+func write(_ obj:Any,_ name:String) throws {
+    try JSONSerialization.data(withJSONObject:obj,options:[.prettyPrinted,.sortedKeys]).write(to:out.appendingPathComponent(name),options:.atomic)
+}
+func saveShot(_ name:String) throws -> Map {
+    guard name.range(of:"^[a-z0-9-]{1,100}$",options:.regularExpression) != nil else { exit(3) }
+    var rows = ownedWindows()
+    for i in rows.indices {
+        guard let id = rows[i]["id"] as? NSNumber else { continue }
+        let file = "\(name)-\(id).png"
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath:"/usr/sbin/screencapture")
+        proc.arguments = ["-x","-o","-l",id.stringValue,out.appendingPathComponent(file).path]
+        try proc.run()
+        proc.waitUntilExit()
+        rows[i]["status"] = proc.terminationStatus
+        if proc.terminationStatus == 0 { rows[i]["file"] = file }
+    }
+    let nodes = tree()
+    try nodes.map(\.line).joined(separator:"\n").write(to:out.appendingPathComponent(name+".txt"),atomically:true,encoding:.utf8)
+    let metadata:Map = ["windows":rows,"nodes":nodes.count,"active":dog.isActive]
+    try write(metadata,name+".json")
+    return ["shot":name,"windows":rows.count,"nodes":nodes.count]
+}
+func hit(_ p:CGPoint) -> Bool {
+    guard dog.isActive, !dog.isTerminated else { return false }
+    var hit: AXUIElement?, owner:pid_t = 0
+    if AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(),Float(p.x),Float(p.y),&hit) == .success,
+       let h = hit, AXUIElementGetPid(h,&owner) == .success { return owner == pid }
+    return false
+}
+func mouse(_ p:CGPoint, _ method:String, _ delta:Int32 = 0) -> String {
+    guard hit(p) else { return "not-owned-or-inactive" }
+    let src = CGEventSource(stateID:.hidSystemState)
+    func point(_ type:CGEventType,_ count:Int64=0) {
+        let e = CGEvent(mouseEventSource:src,mouseType:type,mouseCursorPosition:p,mouseButton:method=="right" ? .right : .left)
+        if count > 0 { e?.setIntegerValueField(.mouseEventClickState,value:count) }
+        e?.post(tap:.cghidEventTap)
+    }
+    point(.mouseMoved)
+    if method == "move" { return "ok" }
+    pause(70)
+    guard hit(p) else { return "not-owned-after-move" }
+    if method == "scroll" {
+        let event = CGEvent(scrollWheelEvent2Source:src,units:.pixel,wheelCount:1,wheel1:delta,wheel2:0,wheel3:0)
+        event?.location = p
+        event?.post(tap:.cghidEventTap)
+    } else {
+        let right = method == "right"
+        for count in 1...(method == "double" ? 2 : 1) {
+            point(right ? .rightMouseDown : .leftMouseDown,Int64(count))
+            pause(50)
+            point(right ? .rightMouseUp : .leftMouseUp,Int64(count))
+            pause(35)
+        }
+    }
+    return "ok"
+}
+let keys:[String:CGKeyCode] = ["0":29,"1":18,"2":19,"3":20,"4":21,"5":23,"6":22,"7":26,"8":28,"9":25,
+    ",":43,".":47,"/":44,"esc":53,"return":36,"tab":48,"space":49,"down":125,"up":126,"left":123,"right":124,
+    "z":6,"a":0,"e":14,"s":1,"w":13,"i":34,"b":11,"f":3,"d":2,"g":5,"l":37,"t":17,"r":15,"k":40]
+func key(_ token:String) -> String {
+    var fields = token.components(separatedBy:"+")
+    guard let base = fields.popLast(), let code = keys[base], dog.isActive else { return "key-unavailable" }
+    var flags = CGEventFlags()
+    for field in fields {
+        switch field {
+        case "cmd":flags.insert(.maskCommand)
+        case "shift":flags.insert(.maskShift)
+        case "alt":flags.insert(.maskAlternate)
+        case "ctrl":flags.insert(.maskControl)
+        default:return "unknown-modifier"
+        }
+    }
+    for down in [true,false] {
+        let event = CGEvent(keyboardEventSource:nil,virtualKey:code,keyDown:down)
+        event?.flags = flags
+        event?.postToPid(pid)
+        pause(50)
+    }
+    return "ok"
+}
+func perform(_ s:Map) -> String {
+    if dog.isTerminated { return "terminated" }
+    if let token = s["key"] as? String { return key(token) }
+    let win = s["window"] as? String
+    if let id = (s["id"] ?? s["label"]) as? String {
+        let matches = tree(win).filter { (s["id"] != nil ? $0.id == id : $0.labels.contains(id)) }
+        let index = s["index"] as? Int ?? 0
+        guard matches.indices.contains(index) else { return "missing" }
+        let n = matches[index]
+        if !n.enabled { return "disabled" }
+        if let method = s["method"] as? String, ["click","double","right","move"].contains(method) {
+            return mouse(CGPoint(x:n.rect.midX,y:n.rect.midY),method)
+        }
+        let action = s["action"] as? String ?? "AXPress"
+        guard ["AXPress","AXShowMenu","AXIncrement","AXDecrement","AXConfirm","AXCancel"].contains(action) else { return "action-denied" }
+        let err = AXUIElementPerformAction(n.element,action as CFString)
+        return err == .success ? "ok" : "ax-\(err.rawValue)"
+    }
+    for method in ["resize","click","move","double","right","scroll"] {
+        guard let values = s[method] as? [Int], values.count >= 2 else { continue }
+        let frames = tree(win).filter { $0.depth == 0 }
+        if method == "resize" {
+            guard let w = frames.first, values[0] >= 300,values[1] >= 200 else { return "no-resizable-window" }
+            var pt = CGPoint(x:16,y:40), sz = CGSize(width:values[0],height:values[1])
+            if let p = AXValueCreate(.cgPoint,&pt) { AXUIElementSetAttributeValue(w.element,"AXPosition" as CFString,p) }
+            let err = AXUIElementSetAttributeValue(w.element,"AXSize" as CFString,AXValueCreate(.cgSize,&sz)!)
+            return err == .success ? "ok" : "resize-\(err.rawValue)"
+        }
+        let origin:CGPoint
+        if win == nil, let bounds = ownedWindows().first?["box"] as? [Int] {
+            origin = CGPoint(x:bounds[0],y:bounds[1])
+        } else if let w = frames.first { origin = w.rect.origin }
+        else { return "no-window" }
+        let p = CGPoint(x:origin.x+CGFloat(values[0]),y:origin.y+CGFloat(values[1]))
+        return mouse(p,method,values.count > 2 ? Int32(clamping:values[2]) : 0)
+    }
+    return "ok"
+}
+var report = [Map]()
+for (index,step) in steps.enumerated() {
+    let start = ProcessInfo.processInfo.systemUptime
+    var info:Map = ["step":index,"state":perform(step)]
+    pause(step["wait"] as? Int ?? 450)
+    if let name = step["shot"] as? String { info.merge(try saveShot(name)) { _,new in new } }
+    info["ms"] = Int((ProcessInfo.processInfo.systemUptime-start)*1000)
+    print(info)
+    report.append(info)
+    try write(report,"steps.json")
+    if dog.isTerminated { break }
+}

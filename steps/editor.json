@@ -1,0 +1,6 @@
+[
+  {"shot":"editor-launch"},
+  {"resize":[1560,1020],"wait":1800,"shot":"editor-full"},
+  {"key":"space","wait":800,"shot":"editor-playing"},
+  {"key":"space","wait":600,"shot":"editor-paused"}
+]

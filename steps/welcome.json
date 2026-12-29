@@ -1,0 +1,71 @@
+[
+  {
+    "wait": 300,
+    "shot": "welcome-home"
+  },
+  {
+    "id": "editor.appearance",
+    "method": "click",
+    "wait": 820,
+    "shot": "welcome-home-dark"
+  },
+  {
+    "id": "editor.appearance",
+    "method": "click",
+    "wait": 820
+  },
+  {
+    "id": "welcome.replay",
+    "wait": 140,
+    "shot": "welcome-intro-start"
+  },
+  {
+    "wait": 290,
+    "shot": "welcome-intro-rise"
+  },
+  {
+    "wait": 330,
+    "shot": "welcome-intro-dog"
+  },
+  {
+    "wait": 360,
+    "shot": "welcome-intro-wordmark"
+  },
+  {
+    "wait": 330,
+    "shot": "welcome-intro-flight"
+  },
+  {
+    "wait": 280,
+    "shot": "welcome-intro-land"
+  },
+  {
+    "wait": 2300,
+    "shot": "welcome-replayed"
+  },
+  {
+    "key": "cmd+0",
+    "wait": 4200,
+    "shot": "welcome-guide-home"
+  },
+  {
+    "id": "welcome.record",
+    "wait": 1550,
+    "shot": "welcome-permissions"
+  },
+  {
+    "label": "分步引导",
+    "wait": 1030,
+    "shot": "welcome-guide-first"
+  },
+  {
+    "label": "跳过引导",
+    "wait": 630,
+    "shot": "welcome-guide-dismissed"
+  },
+  {
+    "label": "返回",
+    "wait": 600,
+    "shot": "welcome-guide-back"
+  }
+]
