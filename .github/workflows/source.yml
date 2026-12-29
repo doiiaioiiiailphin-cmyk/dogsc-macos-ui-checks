@@ -5,7 +5,7 @@ on:
     inputs:
       case:
         type: choice
-        options: [glyphs, controls, signature, film, providers, build, RecorderViews, EditorViews, WelcomeViews, SettingsViews]
+        options: [glyphs, controls, signature, film, layers, indicators, providers, build, RecorderViews, EditorViews, WelcomeViews, SettingsViews]
         required: true
         default: glyphs
       appearance:
