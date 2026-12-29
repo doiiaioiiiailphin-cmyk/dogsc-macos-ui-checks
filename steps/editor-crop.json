@@ -1,0 +1,21 @@
+[
+  {"label":"跳过引导","wait":800},
+  {"window":"cn.laogou.dogsc.editor-window","id":"editor.crop.begin","wait":790,"shot":"begin"},
+  {"window":"cn.laogou.dogsc.editor-window","id":"editor.crop.options","wait":790,"shot":"options"},
+  {"key":"esc","wait":580},
+  {"window":"cn.laogou.dogsc.editor-window","label":"9:16","wait":780,"shot":"portrait"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"1:1","wait":780,"shot":"square"},
+  {"window":"cn.laogou.dogsc.editor-window","id":"editor.crop.grid","wait":790,"shot":"guides-off"},
+  {"window":"cn.laogou.dogsc.editor-window","id":"editor.crop.preview","wait":790,"shot":"preview"},
+  {"window":"cn.laogou.dogsc.editor-window","id":"editor.crop.preview","wait":790,"shot":"resumed"},
+  {"window":"cn.laogou.dogsc.editor-window","id":"editor.crop.follow","wait":790,"shot":"follow"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"仅这一段","wait":780,"shot":"segment"},
+  {"window":"cn.laogou.dogsc.editor-window","id":"editor.crop.options","wait":790,"shot":"options-segment"},
+  {"key":"esc","wait":580},
+  {"window":"cn.laogou.dogsc.editor-window","id":"editor.crop.reset","wait":790,"shot":"reset"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"4:3","wait":780,"shot":"standard"},
+  {"window":"cn.laogou.dogsc.editor-window","id":"editor.crop.confirm","wait":790,"shot":"confirmed"},
+  {"window":"cn.laogou.dogsc.editor-window","id":"editor.crop.begin","wait":790,"shot":"reopened"},
+  {"window":"cn.laogou.dogsc.editor-window","id":"editor.crop.cancel","wait":790,"shot":"cancel"}
+]
+

@@ -238,13 +238,23 @@ private enum Fixture {
             SubtitleCue(timing: OverlayTiming(startTime: 1.82, duration: 2.50),
                         text: "指针向右移动", secondaryText: "The pointer moves to the right.")
         ]
+        // Camera inspector fixtures use the exact same generated frames.
+        // No cameras, capture sessions, mic or remote media are involved.
+        var camera: ProjectMediaReference?
+        if ProcessInfo.processInfo.environment["DOGSC_CAMERA_FIXTURE"] == "1" {
+            let path = "media/camera-0001.mp4"
+            try FileManager.default.copyItem(at: package.appendingPathComponent(videoPath),
+                                             to: package.appendingPathComponent(path))
+            camera = ProjectMediaReference(relativePath: path)
+        }
         let project = RecorderProject(
             title: base, capture: CaptureConfiguration(source: .display, captureFrameRate: .fps30, captureCodec: .h264,
-                                                      recordsSystemAudio: true, recordsMicrophone: false, recordsCamera: false),
+                                                      recordsSystemAudio: true, recordsMicrophone: false, recordsCamera: camera != nil),
             timeline: ProjectTimeline(sourceSequence: .edited(segments), stickerClips: stickers,
                                       animationClips: animations, subtitleCues: captions,
                                       subtitleStyle: SubtitleStyle(showsSecondary: true)),
             media: ProjectMediaManifest(screen: ProjectMediaReference(relativePath: videoPath),
+                                        camera: camera,
                                         pointerEvents: ProjectMediaReference(relativePath: pointerPath))
         )
         try ProjectValidator.validate(project)
@@ -257,7 +267,7 @@ private enum Fixture {
         try ProjectValidator.validate(copy)
         guard copy.version == 28, case let .edited(seq) = copy.timeline.sourceSequence,
               seq.count == 4, copy.timeline.subtitleCues == captions, copy.timeline.stickerClips == stickers,
-              copy.timeline.animationClips == animations,
+              copy.timeline.animationClips == animations, copy.media?.camera == camera,
               copy.media?.screen.relativePath == videoPath, copy.media?.pointerEvents?.relativePath == pointerPath
         else { throw Failure("Native RecorderCore round trip failed") }
         let srt = """
