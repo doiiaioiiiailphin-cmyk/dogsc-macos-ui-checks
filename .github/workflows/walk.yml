@@ -41,9 +41,13 @@ jobs:
         if: startsWith(inputs.scene, 'editor')
         run: bash fixture.sh
       - name: Prepare per-window capture
-        if: inputs.scene == 'welcome'
+        if: inputs.scene == 'welcome' || inputs.scene == 'opening'
         continue-on-error: true
         run: xcrun swiftc -swift-version 5 -parse-as-library -O -target arm64-apple-macosx14.2 capture/Grab.swift -o "$RUNNER_TEMP/grab"
+      - name: Prepare alpha and frame timing capture
+        if: inputs.scene == 'opening'
+        continue-on-error: true
+        run: xcrun swiftc -swift-version 5 -parse-as-library -O -target arm64-apple-macosx14.2 capture/Clip.swift -o "$RUNNER_TEMP/clip"
       - name: Native application windows and accessibility
         run: bash drive.sh
       - name: Save UI evidence

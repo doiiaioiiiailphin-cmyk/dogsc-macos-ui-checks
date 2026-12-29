@@ -24,5 +24,22 @@ else
   fi
   sleep 6
 fi
+if [[ "$SCENE" == opening ]]; then
+  pid=$(pgrep -x DogSC)
+  if [[ -x "$RUNNER_TEMP/clip" ]]; then
+    "$RUNNER_TEMP/clip" "$pid" "$out/animation" light intro 3900 8500 60 &
+    clip_pid=$!
+    for i in {1..150}; do
+      if [[ -s "$out/animation/light.ready" ]] || ! kill -0 "$clip_pid" 2>/dev/null; then break; fi
+      sleep .05
+    done
+  fi
+  if [[ -x "$RUNNER_TEMP/grab" ]]; then
+    "$RUNNER_TEMP/grab" "$pid" "$out/keyframes" relaunch 180 18 200 &
+    sample_pid=$!
+  fi
+fi
 "$RUNNER_TEMP/walk" "$out/$SCENE" "steps/$SCENE.json"
+if [[ -n "${clip_pid:-}" ]]; then wait "$clip_pid" || echo "No alpha clip"; fi
+if [[ -n "${sample_pid:-}" ]]; then wait "$sample_pid" || echo "No sample"; fi
 codesign --verify --deep --strict "$app"

@@ -1,0 +1,18 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"label":"片段 1","wait":860,"shot":"first-clip"},
+  {"label":"片段 1","wait":560,"shot":"clip-menu","method":"right"},
+  {"key":"esc"},
+  {"label":"这是第一段画面片段","wait":620,"shot":"cue"},
+  {"label":"这是第一段画面片段","wait":600,"shot":"cue-menu","method":"right"},
+  {"key":"esc"},
+  {"label":"屏幕素材","wait":800,"shot":"screen"},
+  {"id":"editor.timeline.display.waveform","wait":810,"shot":"waveform"},
+  {"label":"片段 3","wait":700,"shot":"third"},
+  {"id":"editor.timeline.freeze","wait":990,"shot":"freeze"},
+  {"id":"editor.timeline.undo","wait":700,"shot":"undo"},
+  {"id":"editor.timeline.redo","wait":680,"shot":"redo"},
+  {"id":"editor.timeline.tool.cut","shot":"cut"},
+  {"id":"editor.timeline.tool.hand","shot":"hand"},
+  {"id":"editor.timeline.tool.select","shot":"select"}
+]

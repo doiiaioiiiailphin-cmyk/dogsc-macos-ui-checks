@@ -1,0 +1,21 @@
+[
+  {"shot":"tour-1"},
+  {"label":"下一步","wait":1030,"shot":"tour-2"},
+  {"label":"下一步","wait":1030,"shot":"tour-3"},
+  {"label":"下一步","wait":1030,"shot":"tour-4"},
+  {"label":"下一步","wait":1030,"shot":"tour-5"},
+  {"label":"下一步","wait":1030,"shot":"tour-6"},
+  {"label":"下一步","wait":1030,"shot":"tour-7"},
+  {"label":"完成","wait":920,"shot":"tour-end"},
+  {"label":"跳过引导"},
+  {"shot":"clean"},
+  {"window":"cn.laogou.dogsc.editor-window","resize":[1560,966],"wait":1300,"shot":"editor-sized"},
+  {"key":"space","wait":800,"shot":"playing"},
+  {"key":"space","wait":700,"shot":"paused"},
+  {"id":"editor.monitor.wide","wait":800,"shot":"wide"},
+  {"id":"editor.monitor.wide"},
+  {"id":"editor.monitor.focus","wait":800,"shot":"focus"},
+  {"key":"esc","shot":"focus-close"},
+  {"id":"editor.appearance","wait":920,"shot":"appearance-dark","method":"click"},
+  {"id":"editor.appearance","wait":880,"shot":"appearance-light","method":"click"}
+]

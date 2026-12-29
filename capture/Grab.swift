@@ -337,6 +337,12 @@ private func emit(_ status: String, allowed: Bool, code: Int32, message: String?
 @main
 private enum Grab {
     @MainActor static func main() async {
+        // Establish the WindowServer connection on the main thread before
+        // ScreenCaptureKit starts its background work. Never become active.
+        let application = NSApplication.shared
+        _ = application.setActivationPolicy(.prohibited)
+        _ = NSScreen.screens.map { ($0.frame, $0.backingScaleFactor) }
+        _ = CGDisplayBounds(CGMainDisplayID())
         _ = elapsed()
         let args = Array(CommandLine.arguments.dropFirst())
         do {
