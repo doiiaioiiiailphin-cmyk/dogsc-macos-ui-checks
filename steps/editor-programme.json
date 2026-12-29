@@ -1,0 +1,20 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.programme.keyboard","wait":720,"shot":"keyboard"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1770,521,-482],"wait":630,"shot":"keyboard-lower"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1770,402,1250],"wait":500},
+  {"id":"editor.programme.keyboard","wait":630,"shot":"keyboard-return"},
+  {"id":"editor.programme.sound","wait":720,"shot":"sound"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1770,521,-482],"wait":630,"shot":"sound-lower"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1770,402,1250],"wait":500},
+  {"id":"editor.programme.sound","wait":630,"shot":"sound-return"},
+  {"id":"editor.programme.opening","wait":720,"shot":"opening"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1770,521,-482],"wait":630,"shot":"opening-lower"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1770,402,1250],"wait":500},
+  {"id":"editor.programme.opening","wait":630,"shot":"opening-return"},
+  {"id":"editor.scene.scope","wait":590,"shot":"scope"},
+  {"key":"esc"},
+  {"id":"editor.settings.layout","wait":790,"shot":"layout"},
+  {"id":"editor.settings.layout","wait":450},
+  {"id":"editor.inspector.collapse","wait":800,"shot":"inspector-hidden"}
+]

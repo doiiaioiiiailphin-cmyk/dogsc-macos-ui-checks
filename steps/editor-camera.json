@@ -1,0 +1,7 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.recorder","wait":1600,"shot":"show-recorder"},
+  {"label":"分步引导","wait":770,"shot":"permission-help"},
+  {"label":"跳过引导","wait":640},
+  {"label":"返回工作区","wait":900,"shot":"workspace"}
+]

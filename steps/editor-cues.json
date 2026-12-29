@@ -1,0 +1,11 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.library.字幕","wait":770,"shot":"subtitles"},
+  {"label":"全部字幕的样式","wait":720,"shot":"style","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1810,405,-480],"wait":630,"shot":"style-more"},
+  {"id":"editor.settings.back","wait":540},
+  {"label":"指针向右移动","wait":960,"shot":"selected","method":"click"},
+  {"label":"更多字幕操作","wait":800,"shot":"subtitle-menu","method":"click"},
+  {"key":"esc"},
+  {"label":"在播放头添加","wait":780,"shot":"added","method":"click"}
+]

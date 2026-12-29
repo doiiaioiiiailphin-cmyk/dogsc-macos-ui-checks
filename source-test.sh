@@ -13,6 +13,9 @@ done
 xcodebuild -version
 xcrun swift --version
 case "$CASE" in
+  signature)
+    bash capture/signature.sh "$src" "$out/signature"
+    ;;
   controls)
     bash capture/controls.sh "$src" "$RUNNER_TEMP/controls"
     mv "$RUNNER_TEMP/controls" "$out/controls"
