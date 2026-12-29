@@ -6,7 +6,11 @@ display_pid=$!
 trap 'kill "$display_pid" 2>/dev/null || true' EXIT
 for i in {1..80}; do [[ -s "$out/display.json" ]] && break; sleep .1; done
 cat "$out/display.json"
-defaults write cn.laogou.dogsc AppleLanguages -array zh-Hans
+if [[ "$SCENE" == *-english ]]; then
+  defaults write cn.laogou.dogsc AppleLanguages -array en
+else
+  defaults write cn.laogou.dogsc AppleLanguages -array zh-Hans
+fi
 defaults write cn.laogou.dogsc app.appearance -string "$THEME"
 defaults write cn.laogou.dogsc SUEnableAutomaticChecks -bool false
 app="$RUNNER_TEMP/DogSC.app"

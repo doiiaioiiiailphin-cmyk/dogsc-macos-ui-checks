@@ -1,0 +1,19 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"shot":"overview"},
+  {"id":"editor.timeline.display.waveform","wait":700,"shot":"waveform"},
+  {"id":"editor.timeline.display.film","wait":740,"shot":"film"},
+  {"label":"放大时间线","wait":580,"shot":"zoom"},
+  {"id":"editor.timeline.zoom-to-fit","wait":540,"shot":"fit"},
+  {"label":"收起轨道名称","wait":670,"shot":"compact-tracks"},
+  {"label":"展开轨道名称","wait":740,"shot":"expanded-tracks"},
+  {"window":"cn.laogou.dogsc.editor-window","resize":[1560,910],"wait":1280,"shot":"width-1560"},
+  {"window":"cn.laogou.dogsc.editor-window","resize":[1366,768],"wait":1280,"shot":"width-1366"},
+  {"window":"cn.laogou.dogsc.editor-window","resize":[1280,720],"wait":1280,"shot":"width-1280"},
+  {"window":"cn.laogou.dogsc.editor-window","resize":[1180,700],"wait":1280,"shot":"width-1180"},
+  {"window":"cn.laogou.dogsc.editor-window","resize":[1050,698],"wait":1280,"shot":"width-1050"},
+  {"window":"cn.laogou.dogsc.editor-window","resize":[960,648],"wait":1280,"shot":"width-960"},
+  {"window":"cn.laogou.dogsc.editor-window","resize":[840,600],"wait":1280,"shot":"width-840"},
+  {"id":"editor.monitor.focus","wait":980,"shot":"focus-small"},
+  {"key":"esc","wait":830,"shot":"exit-focus"}
+]

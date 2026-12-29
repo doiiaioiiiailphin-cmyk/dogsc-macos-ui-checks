@@ -8,3 +8,11 @@ test "$(git -C "$src" rev-parse HEAD)" = f57b46968b81fbf4bed287fe6e5ee68eb65639b
 bash fixtures/make-fixture.sh "$src" "$RUNNER_TEMP/fixtures"
 test -z "$(git -C "$src" status --porcelain)"
 git -C "$src" rev-parse HEAD > "$RUNNER_TEMP/evidence/source.txt"
+if [[ "$SCENE" == editor-sizes ]]; then
+  # Only the deterministic calibration signal (stock logo, synthetic noise).
+  # Generated on this disposable runner, never copied from a workstation.
+  clip="$RUNNER_TEMP/fixtures/DogSC Fixture.dogscproject/media/screen-0001.mp4"
+  cmp "$RUNNER_TEMP/fixtures/DogSC Fixture.mp4" "$clip"
+  cp "$clip" "$RUNNER_TEMP/evidence/screen-0001.mp4"
+  (cd "$RUNNER_TEMP/evidence" && shasum -a 256 screen-0001.mp4 > calibration.sha256)
+fi

@@ -1,0 +1,16 @@
+[
+  {"shot":"tour"},
+  {"label":"Skip tour","wait":1050,"shot":"overview"},
+  {"id":"editor.library.标题","wait":730,"shot":"titles"},
+  {"id":"editor.library.字幕","wait":730,"shot":"captions"},
+  {"id":"editor.library.声音","wait":730,"shot":"sounds"},
+  {"id":"editor.library.AI","wait":730,"shot":"assistant"},
+  {"id":"editor.library.素材","wait":730,"shot":"media"},
+  {"id":"editor.export.preferences","wait":840,"shot":"options"},
+  {"key":"esc"},
+  {"id":"editor.timeline.keyboard","wait":820,"shot":"shortcuts"},
+  {"key":"esc"},
+  {"id":"editor.settings.background","wait":890,"shot":"background"},
+  {"id":"editor.settings.back"},
+  {"id":"editor.monitor.focus","wait":850,"shot":"focus"}
+]
