@@ -1,0 +1,13 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.programme.opening","wait":620,"shot":"inline"},
+  {"id":"editor.settings.opening","wait":735,"shot":"detail","method":"click"},
+  {"label":"启用开场","wait":2450,"shot":"start","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1759,359],"wait":560,"shot":"triptych"},
+  {"wait":1680,"shot":"triptych-settled"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1859,359],"wait":530,"shot":"headline"},
+  {"wait":1890,"shot":"headline-settled"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1659,359],"wait":560,"shot":"spotlight"},
+  {"wait":1820,"shot":"spotlight-settled"},
+  {"id":"editor.settings.back","wait":700,"shot":"back","method":"click"}
+]
