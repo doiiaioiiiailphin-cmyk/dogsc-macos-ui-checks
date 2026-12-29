@@ -43,7 +43,16 @@ private enum Fixture {
         let clip = package.appendingPathComponent(videoPath)
         try fm.copyItem(at: original, to: clip)
         try await checkMovie(clip)
-        try writeProject(package, output)
+        var stickers: [StickerClip] = []
+        if ProcessInfo.processInfo.environment["DOGSC_STICKER_FIXTURE"] == "1" {
+            // The immutable icon comes from the same runner's stock checkout,
+            // also used to build the synthetic main track above.
+            let path = "assets/fixture.png"
+            try fm.copyItem(at: input, to: package.appendingPathComponent(path))
+            stickers = [StickerClip(timing: OverlayTiming(startTime: 0, duration: 3),
+                                    relativePath: path, borderWidth: 4)]
+        }
+        try writeProject(package, output, stickers: stickers)
     }
 
     // The only picture content is the supplied AppIconMaster.png on a solid field.
@@ -172,7 +181,7 @@ private enum Fixture {
         print("AVFoundation verified \(duration)s, \(size), \(rate)fps, one video and one audio track.")
     }
 
-    static func writeProject(_ package: URL, _ output: URL) throws {
+    static func writeProject(_ package: URL, _ output: URL, stickers: [StickerClip]) throws {
         let eventsURL = package.appendingPathComponent(pointerPath)
         let encoder = JSONEncoder()
         let decoder = JSONDecoder()
@@ -204,7 +213,7 @@ private enum Fixture {
         let project = RecorderProject(
             title: base, capture: CaptureConfiguration(source: .display, captureFrameRate: .fps30, captureCodec: .h264,
                                                       recordsSystemAudio: true, recordsMicrophone: false, recordsCamera: false),
-            timeline: ProjectTimeline(sourceSequence: .edited(segments), subtitleCues: captions,
+            timeline: ProjectTimeline(sourceSequence: .edited(segments), stickerClips: stickers, subtitleCues: captions,
                                       subtitleStyle: SubtitleStyle(showsSecondary: true)),
             media: ProjectMediaManifest(screen: ProjectMediaReference(relativePath: videoPath),
                                         pointerEvents: ProjectMediaReference(relativePath: pointerPath))
@@ -218,7 +227,7 @@ private enum Fixture {
         let copy = try decoder.decode(RecorderProject.self, from: Data(contentsOf: projectURL))
         try ProjectValidator.validate(copy)
         guard copy.version == 28, case let .edited(seq) = copy.timeline.sourceSequence,
-              seq.count == 4, copy.timeline.subtitleCues == captions,
+              seq.count == 4, copy.timeline.subtitleCues == captions, copy.timeline.stickerClips == stickers,
               copy.media?.screen.relativePath == videoPath, copy.media?.pointerEvents?.relativePath == pointerPath
         else { throw Failure("Native RecorderCore round trip failed") }
         let srt = """

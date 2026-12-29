@@ -27,7 +27,11 @@ xcrun swiftc -target "$target" -swift-version 6 -package-name DogSC -parse-as-li
     "$src"/Sources/RecorderCore/*.swift
 xcrun swiftc -target "$target" -swift-version 5 -parse-as-library \
     -I "$tmp" -L "$tmp" -lRecorderCore "$here/Fixture.swift" -o "$tmp/fixture"
-"$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
+if [[ "${SCENE:-}" == editor-layer-detail ]]; then
+    DOGSC_STICKER_FIXTURE=1 "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
+else
+    "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
+fi
 for ext in mp4 srt dogscproject; do
     mv -n "$tmp/DogSC Fixture.$ext" "$out/"
 done
