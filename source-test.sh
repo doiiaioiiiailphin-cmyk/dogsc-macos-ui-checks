@@ -3,6 +3,15 @@ set -euo pipefail
 test -n "$RUNNER_TEMP"
 out="$RUNNER_TEMP/evidence"
 src="$RUNNER_TEMP/source"
+printf '%s\n' /Applications/Xcode*.app
+for xcode in /Applications/Xcode_27*.app; do
+  if [[ -d "$xcode/Contents/Developer" ]]; then
+    export DEVELOPER_DIR="$xcode/Contents/Developer"
+    break
+  fi
+done
+xcodebuild -version
+xcrun swift --version
 case "$CASE" in
   glyphs)
     bash capture/glyphs.sh "$src" "$RUNNER_TEMP/icon-results"
@@ -14,7 +23,7 @@ case "$CASE" in
     git -C "$src" archive HEAD | tar -xf - -C "$pkg"
     cmp "$src/Package.swift" "$pkg/Package.swift"
     if [[ "$CASE" == build ]]; then
-      swift build --package-path "$pkg" --product DogSC --disable-automatic-resolution --jobs 3
+      xcrun swift build --package-path "$pkg" --product DogSC -c release --disable-automatic-resolution --jobs 3
       echo "Built DogSC" > "$out/build-status.txt"
     else
       test -f "tests/$CASE.swift"
@@ -26,7 +35,7 @@ case "$CASE" in
       "$RUNNER_TEMP/size" --hold 1650 > "$out/display.json" &
       display_pid=$!
       trap 'kill "$display_pid" 2>/dev/null || true' EXIT
-      swift test --package-path "$pkg" --disable-automatic-resolution --jobs 3 --filter "$CASE"
+      xcrun swift test --package-path "$pkg" --disable-automatic-resolution --jobs 3 -Xswiftc -gnone --filter "$CASE"
       test -n "$(find "$out/$CASE" -name '*.png' -print -quit)"
     fi
     diff -qr "$src/Sources" "$pkg/Sources"
