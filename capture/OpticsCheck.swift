@@ -11,6 +11,30 @@ enum OpticsCheck {
         let image=CIImage(contentsOf:picture)!
         let bounds=CGRect(x:0,y:0,width:640,height:360)
         let context=CIContext()
+        let area=CGRect(x:0,y:0,width:2304,height:129)
+        let center=CIVector(x:112.5,y:64.5)
+        let field0=CIImage(color:.black).cropped(to:area)
+        let impulse=[240,624,1136,1712].reduce(field0) { base,x in
+            CIImage(color:.white).cropped(to:CGRect(x:x,y:0,width:1,height:129)).composited(over:base)
+        }.clampedToExtent()
+        var response=[String:[Float]]()
+        for (n,r) in [0.16,0.5,0.99,1.0,1.12,1.4,1.8,2,2.2,2.5,2.6338666776601456,3,4.5,5,7,8.125,9.75,10,12,15,17.5,24,32].enumerated() {
+            for (name,arguments) in [
+                ("CIZoomBlur",[kCIInputCenterKey:center,kCIInputAmountKey:r] as [String:Any]),
+                ("CIMotionBlur",[kCIInputRadiusKey:r,kCIInputAngleKey:0.0]),
+                ("CIGaussianBlur",[kCIInputRadiusKey:r])
+            ] {
+                let filtered=impulse.applyingFilter(name,parameters:arguments)
+                var buf=[Float](repeating:0,count:2304*4)
+                buf.withUnsafeMutableBytes { storage in
+                    context.render(filtered,toBitmap:storage.baseAddress!,rowBytes:2304*16,
+                        bounds:CGRect(x:0,y:64,width:2304,height:1),format:.RGBAf,
+                        colorSpace:CGColorSpace(name:CGColorSpace.extendedLinearSRGB))
+                }
+                response["\(name)-\(n)"]=[Float(r)]+stride(from:0,to:buf.count,by:4).map { buf[$0] }
+            }
+        }
+        try JSONEncoder().encode(response).write(to:folder.appendingPathComponent("response.json"))
         let field=CIImage(color:CIColor(red:0.31,green:0.57,blue:0.73)).cropped(to:bounds)
         let source=image.transformed(by:CGAffineTransform(scaleX:320/image.extent.width,y:320/image.extent.height))
             .transformed(by:CGAffineTransform(translationX:174,y:17)).composited(over:field)
