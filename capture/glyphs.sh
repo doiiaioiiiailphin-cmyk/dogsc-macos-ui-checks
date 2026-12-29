@@ -157,6 +157,8 @@ def validate(out, meta, local=None):
         return isinstance(v, (int, float)) and math.isfinite(v)
     rows = ["id\tfamily\twidth\theight\tcommands\tlayers\tgeometry_sha256"]
     total = 0
+    empty = []
+    diagnostics = []
     for name, g in sorted(glyphs.items()):
         require(re.fullmatch(r"[a-zA-Z0-9.]+", name) and g["width"] > 0 and g["height"] > 0, "invalid name or size")
         n = 0
@@ -164,9 +166,21 @@ def validate(out, meta, local=None):
             require(len(layer["transform"]) == 6 and all(map(finite, layer["transform"])), name + " transform")
             require(0 <= layer["opacity"] <= 1 and layer["operation"] in ("source", "fill", "stroke"), name + " operation")
             if layer["operation"] == "stroke":
-                require(layer["stroke"]["width"] > 0, name + " stroke width")
+                require(finite(layer["stroke"]["width"]) and layer["stroke"]["width"] > 0, name + " stroke width")
+            key = name + "." + layer["role"]
+            blank = layer.get("beforeTransformIsEmpty", layer["sourceIsEmpty"])
+            require(isinstance(blank, bool) and blank == (not layer["commands"]), key + " empty status")
+            if blank:
+                empty.append(key)
+            if "bridgeForEmptySource" in layer:
+                require(blank and layer["bridgeForEmptySource"], key + " diagnostic on nonempty path")
+                diagnostics.append(key)
+                for raw in layer["bridgeForEmptySource"]:
+                    require(raw and len(raw) - 1 == counts.get(raw[0]) and
+                            all(finite(v) or v in ("+Infinity", "-Infinity", "NaN") for v in raw[1:]),
+                            key + " invalid empty bridge diagnostic")
             for cmd in layer["commands"]:
-                require(cmd and len(cmd) - 1 == counts.get(cmd[0]) and all(map(finite, cmd[1:])), name + " command")
+                require(cmd and len(cmd) - 1 == counts.get(cmd[0]) and all(map(finite, cmd[1:])), key + " non-finite or invalid command " + repr(cmd))
                 n += 1
         require(n, "empty " + name)
         total += n
@@ -174,6 +188,7 @@ def validate(out, meta, local=None):
         code = digest(json.dumps(g["layers"], sort_keys=True, separators=(",", ":")).encode("ascii"))
         rows.append("\t".join(map(str, [name, g["family"], g["width"], g["height"], n, roles, code])))
 
+    require("settings.accent" in empty, "settings accent is expected to be empty")
     face = next(x for x in glyphs["window"]["layers"] if x["role"] == "face")
     require(sum(cmd[0] in ("C", "Q") for cmd in face["commands"]) >= 2, "window corner curves")
     require(glyphs["recorder.arrows"]["height"] == 40, "recorder arrows canvas")
@@ -213,7 +228,8 @@ def validate(out, meta, local=None):
                 "local EditorSymbol aliases")
         print("Local catalog IDs and alias targets verified. No raster comparison performed.")
     print("Checked", len(glyphs), "entries,", total, "commands,", len(data["references"]), "native PNGs.")
-    return tsv, hashes, {"families": dict(families), "commands": total, "mutedChanges": affected,
+    print(len(empty), "empty source layers,", len(diagnostics), "nonempty bridge diagnostics.")
+    return tsv, hashes, {"emptySourceLayers": empty, "bridgeDiagnostics": diagnostics, "families": dict(families), "commands": total, "mutedChanges": affected,
                          "images": len(data["references"]), "aliases": len(data["aliases"])}
 
 mode = sys.argv[1]
@@ -231,6 +247,7 @@ if mode in ("source", "build"):
             "coordinates": "Top left, y down. Native layer coordinates. Apply [a,b,c,d,tx,ty] to each layer.",
             "commandsFormat": "M x y | L x y | Q cx cy x y | C c1x c1y c2x c2y x y | Z. CGPath.applyWithBlock.",
             "method": {
+                "emptyLayers": "beforeTransformIsEmpty or sourceIsEmpty confirms empty geometry. bridgeForEmptySource contains the raw CGPath stream including IEEE sentinels, never drawable data.",
                 "AppLineIcon": "Same-file extension: original Drawing.path(in:), lineWidth, isSolid, faceOpacity.",
                 "TimelineGlyph": "Original TimelineGlyph.paths at 24 pt.",
                 "RecorderGlyph": "Verbatim SwiftUI Canvas closure with a path observer. Both muted values at 20 pt.",

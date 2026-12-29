@@ -68,16 +68,33 @@ struct AuditLayer: Encodable {
     let transform: [CGFloat]
     let stroke: Pen?
     let commands: [Command]
+    let sourceIsEmpty: Bool
+    let beforeTransformIsEmpty: Bool?
+    let bridgeForEmptySource: [Command]?
+
+    init(_ role: String, _ path: Path, _ operation: String,
+         opacity: Double = 1, transform: CGAffineTransform = .identity,
+         stroke: StrokeStyle? = nil, beforeTransformIsEmpty: Bool? = nil) {
+        self.init(role, path.cgPath, operation, opacity: opacity, transform: transform,
+                  stroke: stroke, swiftEmpty: path.isEmpty, beforeTransformIsEmpty: beforeTransformIsEmpty)
+    }
 
     init(_ role: String, _ path: CGPath, _ operation: String,
          opacity: Double = 1, transform t: CGAffineTransform = .identity,
-         stroke: StrokeStyle? = nil) {
+         stroke: StrokeStyle? = nil, swiftEmpty: Bool? = nil, beforeTransformIsEmpty: Bool? = nil) {
         self.role = role
         self.operation = operation
         self.opacity = opacity
         transform = [t.a, t.b, t.c, t.d, t.tx, t.ty]
         self.stroke = stroke.map(Pen.init)
-        commands = Command.read(path)
+        let raw = Command.read(path)
+        sourceIsEmpty = swiftEmpty ?? path.isEmpty
+        self.beforeTransformIsEmpty = beforeTransformIsEmpty
+        // A bridged empty Path can expose CGRect.null coordinates. Preserve
+        // that stream explicitly for diagnosis, never as drawable coordinates.
+        let underlyingEmpty = beforeTransformIsEmpty ?? sourceIsEmpty
+        commands = underlyingEmpty ? [] : raw
+        bridgeForEmptySource = underlyingEmpty && !raw.isEmpty ? raw : nil
     }
 }
 
@@ -114,12 +131,12 @@ struct AuditContext {
     }
 
     mutating func fill(_ path: Path, with _: GraphicsContext.Shading) {
-        let item = AuditLayer(nextRole, path.cgPath, "fill", opacity: opacity, transform: transform)
+        let item = AuditLayer(nextRole, path, "fill", opacity: opacity, transform: transform)
         layers.append(item)
     }
 
     mutating func stroke(_ path: Path, with _: GraphicsContext.Shading, style: StrokeStyle) {
-        let item = AuditLayer(nextRole, path.cgPath, "stroke", opacity: opacity,
+        let item = AuditLayer(nextRole, path, "stroke", opacity: opacity,
                          transform: transform, stroke: style)
         layers.append(item)
     }
@@ -128,13 +145,18 @@ struct AuditContext {
 extension AppLineIcon {
     func auditedLayers() -> [AuditLayer] {
         let rect = CGRect(origin: .zero, size: CGSize(width: size, height: size))
-        let outline = Drawing(kind: kind, layer: .outline).path(in: rect).cgPath
+        let outline = Drawing(kind: kind, layer: .outline).path(in: rect)
         if isSolid { return [AuditLayer("outline", outline, "fill")] }
-        let face = Drawing(kind: kind, layer: .face).path(in: rect).cgPath
-        let accent = Drawing(kind: kind, layer: .accent).path(in: rect).cgPath
+        func detail(_ layer: Layer, _ role: String, _ alpha: Double) -> AuditLayer {
+            var original = Path()
+            Drawing.addDetail(kind: kind, layer: layer, to: &original)
+            let final = Drawing(kind: kind, layer: layer).path(in: rect)
+            return AuditLayer(role, final, "fill", opacity: alpha,
+                              beforeTransformIsEmpty: original.isEmpty)
+        }
         return [
-            AuditLayer("face", face, "fill", opacity: faceOpacity),
-            AuditLayer("accent", accent, "fill"),
+            detail(.face, "face", faceOpacity),
+            detail(.accent, "accent", 1),
             AuditLayer("outline", outline, "stroke",
                   stroke: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
         ]
@@ -181,6 +203,10 @@ struct GlyphAudit {
         }
         try audit.run()
         let encoder = JSONEncoder()
+        // Validation rejects non-numeric geometry. Only the optional raw
+        // bridge diagnostics can contain these exact IEEE representations.
+        encoder.nonConformingFloatEncodingStrategy = .convertToString(
+            positiveInfinity: "+Infinity", negativeInfinity: "-Infinity", nan: "NaN")
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         try encoder.encode(audit.results)
             .write(to: audit.directory.appendingPathComponent("paths.json"), options: .atomic)
@@ -247,7 +273,7 @@ struct GlyphAudit {
             guard let path = TimelineGlyph.paths[kind] else { throw GlyphError("Missing \(name)") }
             let pen = StrokeStyle(lineWidth: TimelineGlyph.stroke(for: 24), lineCap: .round, lineJoin: .round)
             try add(TimelineGlyph(kind: kind, size: 24), name, "TimelineGlyph", 24, 24,
-                    [AuditLayer("outline", path.cgPath, "stroke", stroke: pen)])
+                    [AuditLayer("outline", path, "stroke", stroke: pen)])
         }
         for mark in CatalogInput.marks {
             for muted in [false, true] {

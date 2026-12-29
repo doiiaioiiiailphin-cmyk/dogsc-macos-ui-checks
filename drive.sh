@@ -10,6 +10,9 @@ defaults write cn.laogou.dogsc AppleLanguages -array zh-Hans
 defaults write cn.laogou.dogsc app.appearance -string "$THEME"
 defaults write cn.laogou.dogsc SUEnableAutomaticChecks -bool false
 app="$RUNNER_TEMP/DogSC.app"
+if [[ "$SCENE" == opening || "$SCENE" == *-animation ]]; then
+  bash motion.sh
+fi
 if [[ "$SCENE" == editor* ]]; then
   open -n -a "$app" "$RUNNER_TEMP/fixtures/DogSC Fixture.dogscproject"
   sleep 7
@@ -27,10 +30,10 @@ fi
 if [[ "$SCENE" == opening ]]; then
   pid=$(pgrep -x DogSC)
   if [[ -x "$RUNNER_TEMP/clip" ]]; then
-    "$RUNNER_TEMP/clip" "$pid" "$out/animation" light intro 3900 8500 60 &
+    "$RUNNER_TEMP/clip" "$pid" "$out/animation" "$THEME" intro 3900 8500 60 &
     clip_pid=$!
     for i in {1..150}; do
-      if [[ -s "$out/animation/light.ready" ]] || ! kill -0 "$clip_pid" 2>/dev/null; then break; fi
+      if [[ -s "$out/animation/$THEME.ready" ]] || ! kill -0 "$clip_pid" 2>/dev/null; then break; fi
       sleep .05
     done
   fi
