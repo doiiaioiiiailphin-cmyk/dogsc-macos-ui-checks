@@ -1,0 +1,19 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.settings.cursor","wait":790,"shot":"cursor","method":"click"},
+  {"id":"editor.cursor.dogsc.rounded-arrow","wait":790,"shot":"rounded","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1784,507,-170],"wait":750,"shot":"options"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1784,507,1500],"wait":750},
+  {"id":"editor.cursor.dogsc.ink.puppy","wait":790,"shot":"puppy","method":"click"},
+  {"label":"静止后隐藏","wait":790,"shot":"idle","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1784,507,-360],"wait":750,"shot":"smooth"},
+  {"label":"高级平滑参数","wait":790,"shot":"extra","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1784,507,-500],"wait":750,"shot":"feedback"},
+  {"label":"时间对齐","wait":790,"shot":"timing","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1784,507,-500],"wait":750,"shot":"timing-lower"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1784,507,2400],"wait":750},
+  {"id":"editor.cursor.visibility","wait":790,"shot":"off","method":"click"},
+  {"id":"editor.settings.back","wait":720,"method":"click"},
+  {"id":"editor.settings.cursor","wait":790,"shot":"reopen","method":"click"},
+  {"id":"editor.cursor.visibility","wait":790,"shot":"on","method":"click"}
+]

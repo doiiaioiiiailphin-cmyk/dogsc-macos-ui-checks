@@ -2,10 +2,16 @@
   {"shot":"welcome"},
   {"key":"cmd+,","wait":1040,"shot":"settings"},
   {"id":"settings.section.general","wait":820,"shot":"settings-general"},
+  {"id":"settings.back","wait":650},
   {"id":"settings.section.recording","wait":820,"shot":"settings-recording"},
+  {"id":"settings.back","wait":650},
   {"id":"settings.section.editor","wait":820,"shot":"settings-editor"},
+  {"id":"settings.back","wait":650},
   {"id":"settings.section.shortcuts","wait":820,"shot":"settings-shortcuts"},
+  {"id":"settings.back","wait":650},
   {"id":"settings.section.ai","wait":820,"shot":"settings-ai"},
+  {"id":"settings.back","wait":650},
   {"id":"settings.section.permissions","wait":820,"shot":"settings-permissions"},
+  {"id":"settings.back","wait":650},
   {"id":"settings.section.about","wait":820,"shot":"settings-about"}
 ]

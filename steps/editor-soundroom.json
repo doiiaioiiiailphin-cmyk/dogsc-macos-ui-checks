@@ -1,0 +1,17 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.library.声音","wait":1150},
+  {"move":[349,115],"wait":650,"shot":"sound-shelf"},
+  {"move":[263,170],"wait":300,"shot":"sound-hover"},
+  {"move":[143,198],"wait":280,"shot":"sound-wave"},
+  {"move":[87,198],"wait":200,"shot":"sound-in"},
+  {"move":[350,198],"wait":230,"shot":"sound-out"},
+  {"move":[344,363],"wait":200,"shot":"sound-insert"},
+  {"click":[344,363],"wait":900,"shot":"sound-first"},
+  {"move":[273,335],"wait":380,"shot":"sound-selected"},
+  {"click":[344,448],"wait":850,"shot":"sound-second"},
+  {"move":[268,553],"wait":500,"shot":"sound-timeline"},
+  {"click":[162,166],"wait":770,"shot":"sound-preview"},
+  {"id":"editor.library.标题","wait":730,"shot":"sound-leave"},
+  {"id":"editor.library.声音","wait":690,"shot":"sound-return"}
+]
