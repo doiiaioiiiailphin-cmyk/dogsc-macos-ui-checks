@@ -52,7 +52,34 @@ private enum Fixture {
             stickers = [StickerClip(timing: OverlayTiming(startTime: 0, duration: 3),
                                     relativePath: path, borderWidth: 4)]
         }
-        try writeProject(package, output, stickers: stickers)
+        var animations: [AnimationClip] = []
+        if ProcessInfo.processInfo.environment["DOGSC_MOTION_FIXTURE"] == "1" {
+            // Static local test content for the stock HTML inspector. No animation
+            // code, executable scripts or external URLs. Only the bundled icon,
+            // a text node and JSON parameters consumed by DogSC itself.
+            let icon = try Data(contentsOf: input).base64EncodedString()
+            let path = "assets/fixture-motion.dmhtml"
+            let document = """
+            <!doctype html>
+            <html><head>
+            <meta charset="utf-8">
+            <meta name="dogsc-duration" content="3">
+            <script type="application/json" id="dogsc-params">
+            {"caption":"DogSC Fixture","ink":"#1462A8","value":42}
+            </script>
+            </head><body style="margin:0;background:transparent">
+            <span id="sample" data-name="Fixture Text" data-param="caption"
+                style="position:absolute;left:40%;top:42%;font:500 6vw/1.3 sans-serif;color:var(--ink,#1462A8)">DogSC Fixture</span>
+            <img id="icon" data-name="Fixture Icon" width="160" height="160" alt=""
+                style="position:absolute;left:14%;top:32%;width:20vw;height:20vw"
+                src="data:image/png;base64,\(icon)">
+            </body></html>
+            """
+            try document.write(to: package.appendingPathComponent(path), atomically: true, encoding: .utf8)
+            animations = [AnimationClip(timing: OverlayTiming(startTime: 0, duration: 3),
+                                        sourcePath: path, width: 1)]
+        }
+        try writeProject(package, output, stickers: stickers, animations: animations)
     }
 
     // The only picture content is the supplied AppIconMaster.png on a solid field.
@@ -181,7 +208,8 @@ private enum Fixture {
         print("AVFoundation verified \(duration)s, \(size), \(rate)fps, one video and one audio track.")
     }
 
-    static func writeProject(_ package: URL, _ output: URL, stickers: [StickerClip]) throws {
+    static func writeProject(_ package: URL, _ output: URL, stickers: [StickerClip],
+                             animations: [AnimationClip]) throws {
         let eventsURL = package.appendingPathComponent(pointerPath)
         let encoder = JSONEncoder()
         let decoder = JSONDecoder()
@@ -213,7 +241,8 @@ private enum Fixture {
         let project = RecorderProject(
             title: base, capture: CaptureConfiguration(source: .display, captureFrameRate: .fps30, captureCodec: .h264,
                                                       recordsSystemAudio: true, recordsMicrophone: false, recordsCamera: false),
-            timeline: ProjectTimeline(sourceSequence: .edited(segments), stickerClips: stickers, subtitleCues: captions,
+            timeline: ProjectTimeline(sourceSequence: .edited(segments), stickerClips: stickers,
+                                      animationClips: animations, subtitleCues: captions,
                                       subtitleStyle: SubtitleStyle(showsSecondary: true)),
             media: ProjectMediaManifest(screen: ProjectMediaReference(relativePath: videoPath),
                                         pointerEvents: ProjectMediaReference(relativePath: pointerPath))
@@ -228,6 +257,7 @@ private enum Fixture {
         try ProjectValidator.validate(copy)
         guard copy.version == 28, case let .edited(seq) = copy.timeline.sourceSequence,
               seq.count == 4, copy.timeline.subtitleCues == captions, copy.timeline.stickerClips == stickers,
+              copy.timeline.animationClips == animations,
               copy.media?.screen.relativePath == videoPath, copy.media?.pointerEvents?.relativePath == pointerPath
         else { throw Failure("Native RecorderCore round trip failed") }
         let srt = """

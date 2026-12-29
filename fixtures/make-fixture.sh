@@ -29,6 +29,8 @@ xcrun swiftc -target "$target" -swift-version 5 -parse-as-library \
     -I "$tmp" -L "$tmp" -lRecorderCore "$here/Fixture.swift" -o "$tmp/fixture"
 if [[ "${SCENE:-}" == editor-layer-detail ]]; then
     DOGSC_STICKER_FIXTURE=1 "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
+elif [[ "${SCENE:-}" == editor-motion-detail ]]; then
+    DOGSC_MOTION_FIXTURE=1 "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
 else
     "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
 fi
