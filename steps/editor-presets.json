@@ -1,0 +1,12 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.scene-presets","wait":750,"shot":"empty"},
+  {"label":"存为场景预设…","wait":850,"shot":"naming"},
+  {"label":"保存预设","wait":1450,"shot":"saved"},
+  {"id":"editor.scene-presets","wait":850,"shot":"active"},
+  {"label":"场景 1","window":"editor.content-sized-popover","method":"move","wait":670,"shot":"hover"},
+  {"label":"场景 1","window":"editor.content-sized-popover","wait":950,"shot":"scope"},
+  {"label":"全部片段","wait":870,"shot":"scope-all"},
+  {"key":"esc","wait":750,"shot":"after"}
+]
+
