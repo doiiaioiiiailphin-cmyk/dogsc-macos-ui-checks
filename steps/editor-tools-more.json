@@ -1,0 +1,24 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.canvas.aspect-ratio","wait":690},
+  {"label":"竖屏","wait":780,"shot":"ratio-portrait"},
+  {"label":"横屏","wait":690},
+  {"label":"自定义","window":"editor.popover","wait":750,"shot":"ratio-custom"},
+  {"key":"esc","wait":600},
+  {"id":"editor.scene-presets","wait":700},
+  {"label":"存为场景预设…","wait":1000,"shot":"preset-save"},
+  {"key":"esc","wait":720},
+  {"id":"editor.timeline.markers","wait":700},
+  {"id":"editor.timeline.toggleMarker","wait":900,"shot":"marker-one"},
+  {"key":"esc","wait":620,"shot":"marker-ruler"},
+  {"click":[829,776],"wait":820},
+  {"id":"editor.timeline.markers","wait":720,"shot":"marker-away"},
+  {"id":"editor.timeline.toggleMarker","wait":900,"shot":"marker-two"},
+  {"key":"esc","wait":650},
+  {"id":"editor.timeline.keyboard","wait":890},
+  {"label":"搜索快捷键或操作","method":"click","wait":420},
+  {"key":"s","wait":700,"shot":"shortcuts-filter"},
+  {"key":"esc","wait":680},
+  {"key":"esc","wait":680,"shot":"after"}
+]
+
