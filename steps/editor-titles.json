@@ -1,0 +1,17 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.library.标题","wait":900,"shot":"title-shelf"},
+  {"label":"添加标题 醒目","wait":800,"shot":"title-highlight"},
+  {"label":"添加标题 疏排","wait":900,"shot":"title-spaced"},
+  {"label":"添加标题 章节","wait":820,"shot":"title-chapter"},
+  {"label":"添加标题 衬线","wait":750,"shot":"title-serif"},
+  {"label":"柔化或突出","wait":850,"shot":"masks"},
+  {"key":"esc","wait":600},
+  {"id":"editor.library.字幕","wait":750,"shot":"captions"},
+  {"label":"更多字幕操作","wait":920,"shot":"caption-menu"},
+  {"key":"esc"},
+  {"label":"全部字幕的样式","wait":780,"shot":"subtitle-style"},
+  {"label":"指针向右移动","wait":830,"shot":"caption-selected"},
+  {"label":"在播放头添加","wait":770,"shot":"new-cue"},
+  {"key":"esc"}
+]

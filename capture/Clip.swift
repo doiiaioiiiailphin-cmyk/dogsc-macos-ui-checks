@@ -403,7 +403,8 @@ private func record(_ options: Request, into manifest: inout JSON) async throws 
     config.includeChildWindows = false
     config.ignoreShadowsSingleWindow = true
     config.shouldBeOpaque = false
-    config.backgroundColor = CGColor(red: 0, green: 0, blue: 0, alpha: 0)
+    // SCStream.h specifies clear as the default. Its backgroundColor property
+    // is assign, so storing a temporary CGColor here leaves a dangling pointer.
 
     manifest["scale"] = scale
     manifest["contentRect"] = rectangle(source)
@@ -416,9 +417,14 @@ private func record(_ options: Request, into manifest: inout JSON) async throws 
     do {
         try stream.addStreamOutput(sink, type: .screen, sampleHandlerQueue: sink.samples)
         manifest["startRequestedTicks"] = String(mach_absolute_time())
+        manifest["status"] = "starting_stream"
+        manifest["observations"] = owner.observations
+        try encoded(manifest).write(to: options.manifest, options: .atomic)
         try await stream.startCapture()
         running = true
         manifest["startedTicks"] = String(mach_absolute_time())
+        manifest["status"] = "capturing"
+        try encoded(manifest).write(to: options.manifest, options: .atomic)
         if options.id != nil { try options.signal("capturing", w.windowID) }
         let start = DispatchTime.now().uptimeNanoseconds
         while !archive.stopped {

@@ -1,6 +1,3 @@
 [
-  {"id":"welcome.replay","wait":110,"shot":"start","method":"click"},
-  {"wait":380,"shot":"fly"},
-  {"wait":640,"shot":"rest"},
-  {"wait":3000,"shot":"after"}
+  {"id":"welcome.replay","wait":4200,"shot":"after"}
 ]

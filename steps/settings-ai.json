@@ -1,0 +1,8 @@
+[
+  {"key":"cmd+,","wait":800},
+  {"id":"settings.section.ai","wait":1300,"shot":"settings-ai"},
+  {"window":"cn.laogou.dogsc.settings-window","scroll":[185,355,-328],"wait":920,"shot":"settings-ai-lower"},
+  {"window":"cn.laogou.dogsc.settings-window","scroll":[185,355,-328],"wait":920,"shot":"settings-ai-bottom"},
+  {"id":"settings.back","wait":500},
+  {"id":"settings.close"}
+]

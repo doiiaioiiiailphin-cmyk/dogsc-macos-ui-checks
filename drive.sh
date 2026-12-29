@@ -37,12 +37,7 @@ if [[ "$SCENE" == opening ]]; then
       sleep .05
     done
   fi
-  if [[ -x "$RUNNER_TEMP/grab" ]]; then
-    "$RUNNER_TEMP/grab" "$pid" "$out/keyframes" relaunch 180 18 200 &
-    sample_pid=$!
-  fi
 fi
 "$RUNNER_TEMP/walk" "$out/$SCENE" "steps/$SCENE.json"
 if [[ -n "${clip_pid:-}" ]]; then wait "$clip_pid" || echo "No alpha clip"; fi
-if [[ -n "${sample_pid:-}" ]]; then wait "$sample_pid" || echo "No sample"; fi
 codesign --verify --deep --strict "$app"
