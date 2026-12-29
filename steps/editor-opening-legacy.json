@@ -1,0 +1,9 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.programme.opening","wait":1000,"shot":"inline"},
+  {"id":"editor.settings.opening","wait":2200,"shot":"detail","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1804,590,-520],"wait":720,"shot":"lower"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1804,590,-560],"wait":750,"shot":"end"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1804,590,1100],"wait":660,"shot":"top"},
+  {"id":"editor.settings.back","wait":850,"shot":"back","method":"click"}
+]

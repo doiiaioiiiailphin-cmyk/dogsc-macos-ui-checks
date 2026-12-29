@@ -247,7 +247,7 @@ private enum Fixture {
                                              to: package.appendingPathComponent(path))
             camera = ProjectMediaReference(relativePath: path)
         }
-        let project = RecorderProject(
+        var project = RecorderProject(
             title: base, capture: CaptureConfiguration(source: .display, captureFrameRate: .fps30, captureCodec: .h264,
                                                       recordsSystemAudio: true, recordsMicrophone: false, recordsCamera: camera != nil),
             timeline: ProjectTimeline(sourceSequence: .edited(segments), stickerClips: stickers,
@@ -257,6 +257,9 @@ private enum Fixture {
                                         camera: camera,
                                         pointerEvents: ProjectMediaReference(relativePath: pointerPath))
         )
+        if ProcessInfo.processInfo.environment["DOGSC_LEGACY_FIXTURE"] == "1" {
+            project.openingSequence = OpeningSequence(isEnabled: true, preset: .light3D, duration: 1.5)
+        }
         try ProjectValidator.validate(project)
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]

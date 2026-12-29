@@ -31,6 +31,8 @@ if [[ "${SCENE:-}" == editor-layer-detail ]]; then
     DOGSC_STICKER_FIXTURE=1 "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
 elif [[ "${SCENE:-}" == editor-motion-detail ]]; then
     DOGSC_MOTION_FIXTURE=1 "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
+elif [[ "${SCENE:-}" == editor-opening-legacy ]]; then
+    DOGSC_STICKER_FIXTURE=1 DOGSC_CAMERA_FIXTURE=1 DOGSC_LEGACY_FIXTURE=1 "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
 elif [[ "${SCENE:-}" == editor-camera-layout ]]; then
     DOGSC_CAMERA_FIXTURE=1 "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
 else
