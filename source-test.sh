@@ -63,8 +63,17 @@ case "$CASE" in
       "$RUNNER_TEMP/size" --hold 1650 > "$out/display.json" &
       display_pid=$!
       trap 'kill "$display_pid" 2>/dev/null || true' EXIT
-      xcrun swift test --package-path "$pkg" --disable-automatic-resolution --jobs 3 -Xswiftc -gnone --filter "$CASE"
-      test -n "$(find "$out/$CASE" -name '*.png' -print -quit)"
+      xcrun swift build --package-path "$pkg" --build-tests --disable-automatic-resolution --jobs 3 -Xswiftc -gnone
+      if bash ui-bundle.sh; then
+        echo 'Stock zh-Hans and en bundles' > "$out/localization.txt"
+      else
+        echo "Fallback to Xcode runner"
+        export DOGSC_UI_OUT="$out/$CASE-unbundled"
+        mkdir -p "$DOGSC_UI_OUT"
+        xcrun swift test --package-path "$pkg" --skip-build --disable-automatic-resolution --filter "$CASE"
+        echo 'Xcode runner, no resource bundle' > "$out/localization.txt"
+      fi
+      test -n "$(find "$DOGSC_UI_OUT" -name '*.png' -print | head -n1)"
     fi
     diff -qr "$src/Sources" "$pkg/Sources"
     diff -qr "$src/Resources" "$pkg/Resources"

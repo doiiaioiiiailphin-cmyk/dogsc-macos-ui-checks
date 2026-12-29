@@ -9,6 +9,12 @@ import XCTest
 final class RecorderViews: XCTestCase {
     @MainActor
     func testOriginalRecorderSurfaces() async throws {
+        try await render(screenReady: false)
+        try await render(screenReady: true)
+    }
+
+    @MainActor
+    private func render(screenReady: Bool) async throws {
         guard let path = ProcessInfo.processInfo.environment["DOGSC_UI_OUT"], path.hasPrefix("/") else {
             throw XCTSkip("DOGSC_UI_OUT required")
         }
@@ -38,10 +44,10 @@ final class RecorderViews: XCTestCase {
         let providers = CaptureSetupProviders(
             displays: { [] }, windows: { [] }, screenDevices: { [] },
             readiness: { config, _ in
-                CaptureReadiness(hasScreenRecordingPermission: false, availableDiskBytes: nil,
+                CaptureReadiness(hasScreenRecordingPermission: screenReady, availableDiskBytes: nil,
                     estimatedOneMinuteBytes: 0, displayRefreshRate: nil, targetFrameRate: config.captureFrameRate)
             },
-            hasScreenRecordingPermission: { false },
+            hasScreenRecordingPermission: { screenReady },
             inputDevices: { CaptureDeviceCatalog.Snapshot(screenDevices: [], cameras: [], microphones: []) }
         )
         let setup = CaptureSetupController(
@@ -58,8 +64,10 @@ final class RecorderViews: XCTestCase {
         }
         owner.present(phase: .setup)
         try await settle(920)
-        try snapshot(owner.window, "bar-display", model, folder)
-        try await memo(owner.window, model, folder)
+        if !screenReady {
+            try snapshot(owner.window, "bar-display", model, folder)
+            try await memo(owner.window, model, folder)
+        }
         let modes: [(CaptureSource, String, [String])] = [
             (.display, "display", ["microphone", "camera", "system-audio", "destination"]),
             (.window, "window", ["system-audio", "destination"]),
@@ -68,20 +76,25 @@ final class RecorderViews: XCTestCase {
             (.cameraOnly, "camera", ["camera-beauty", "destination"])
         ]
         for (mode, name, menus) in modes {
+            if screenReady && !mode.capturesDesktop { break }
             if mode != .display {
                 let views = allViews(try XCTUnwrap(owner.window.contentView))
                 let wheel = try XCTUnwrap(views.compactMap { $0 as? RecorderModeWheelInput.WheelView }.first)
                 let stepped = wheel.accessibilityPerformIncrement()
                 XCTAssertTrue(stepped)
                 try await settle(620)
-                try snapshot(owner.window, "bar-" + name, model, folder)
+                if !screenReady { try snapshot(owner.window, "bar-" + name, model, folder) }
             }
             let current = store.string(forKey: key)
             XCTAssertEqual(current, mode.rawValue)
-            for menu in menus {
-                try await popover(owner.window, menu, "menu-" + name + "-" + menu, model, folder)
+            for menu in menus where !screenReady || menu == "destination" {
+                let suffix = screenReady ? "-ready" : ""
+                try await popover(owner.window, menu, "menu-" + name + "-" + menu + suffix, model, folder)
             }
         }
+        // This is only a second in-memory readiness value. Neither model
+        // asks TCC for permission, opens a device or enters a real take.
+        if screenReady { return }
         model.phase = .preparing
         model.recorderTransitionStage = .checkingPermissions
         owner.present(phase: model.phase)
@@ -103,6 +116,20 @@ final class RecorderViews: XCTestCase {
         model.pauseStartedAt = Date()
         try await settle(600)
         try snapshot(owner.window, "bar-paused", model, folder)
+        if let root = owner.window.contentView, Int(root.bounds.width)==300,
+           Int(root.bounds.height)==48, allViews(root).contains(where: {
+               $0.accessibilityIdentifier() == "recorder.recording.stop"
+           }), clickInOwnWindow(owner.window, root: root, point: NSPoint(x:53,y:24)) {
+            try await settle(720)
+            if Int(root.bounds.width) == 162 {
+                try snapshot(owner.window, "bar-paused-mini", model, folder)
+                model.isRecordingPaused = false
+                model.pauseStartedAt = nil
+                model.startedAt = Date().addingTimeInterval(-41)
+                try await settle(700)
+                try snapshot(owner.window, "bar-recording-mini", model, folder)
+            }
+        }
         model.phase = .finishing
         model.recorderTransitionStage = .finalizingTracks
         owner.present(phase: model.phase)
@@ -148,6 +175,7 @@ final class RecorderViews: XCTestCase {
         }) else { XCTFail("No popover: " + name); return }
         try snapshot(panel, name, model, folder)
         try snapshot(window, name + "-owner", model, folder)
+        if name.hasSuffix("-ready") { return }
         if menu == "destination", let root = panel.contentView {
             if let scroll = allViews(root).compactMap({ $0 as? NSScrollView }).first,
                let doc = scroll.documentView, doc.bounds.height > scroll.contentSize.height + 2 {
@@ -207,9 +235,24 @@ final class RecorderViews: XCTestCase {
                 && abs(r.width - width) < 1 && abs(r.height - height) < 1
                 && top >= minY && top < minY + 60 && root.bounds.contains(r)
         }
-        guard targets.count == 1, let view = targets.first else { return false }
-        let center = NSPoint(x: view.bounds.midX, y: view.bounds.midY)
-        let point = view.convert(center, to: nil)
+        if targets.count == 1, let view = targets.first {
+            let center = NSPoint(x: view.bounds.midX, y: view.bounds.midY)
+            return clickInOwnWindow(panel, root: root, point: view.convert(center, to: nil))
+        }
+        // The file child's original SwiftUI buttons may not export a
+        // KeyViewProxy. Check the complete child dimensions plus file field
+        // and app target against the stock 26.7.3 layout before this fallback.
+        guard menu == "destination", Int(root.bounds.width) == 312,
+              [234,272].contains(Int(root.bounds.height)),
+              allViews(root).contains(where: { $0 is NSTextField }),
+              allViews(root).contains(where: {
+                  $0 is RecorderMenuButtonNSView && $0.accessibilityLabel() == "项目"
+              }) else { return false }
+        return clickInOwnWindow(panel, root: root, point: NSPoint(x:156,y:root.bounds.height-202))
+    }
+
+    @MainActor
+    private func clickInOwnWindow(_ panel: NSWindow, root: NSView, point: NSPoint) -> Bool {
         // Send to this test's own child NSWindow only. No event tap,
         // system queue, focus transfer, accessibility privilege or cursor.
         guard let hit = root.hitTest(root.convert(point, from: nil)),
