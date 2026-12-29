@@ -255,7 +255,11 @@ final class RecorderViews: XCTestCase {
     private func clickInOwnWindow(_ panel: NSWindow, root: NSView, point: NSPoint) -> Bool {
         // Send to this test's own child NSWindow only. No event tap,
         // system queue, focus transfer, accessibility privilege or cursor.
-        guard let hit = root.hitTest(root.convert(point, from: nil)),
+        // NSView.hitTest expects coordinates in its superview. Using flipped
+        // root-local coordinates would mistake the 272 pt file child's
+        // disclosure for its folder button and skip the sample.
+        let hitPoint = root.superview?.convert(point, from:nil) ?? point
+        guard let hit = root.hitTest(hitPoint),
               !(hit is NSControl), !(hit is NSTextView) else { return false }
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],

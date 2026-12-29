@@ -23,8 +23,9 @@ cat > "$host/Contents/Info.plist" <<'PLIST'
 <key>CFBundleVersion</key><string>1</string>
 </dict></plist>
 PLIST
-xcrun clang -fobjc-arc -framework Foundation -framework AppKit -F"$frameworks" -framework XCTest \
-  -Wl,-rpath,"$frameworks" -Wl,-rpath,"$extra" capture/UITestHost.m -o "$bin/DogSCUIQA"
+xcrun swiftc -swift-version 5 -F "$frameworks" -L "$extra" -framework XCTest \
+  -Xlinker -rpath -Xlinker "$frameworks" -Xlinker -rpath -Xlinker "$extra" \
+  capture/UITestHost.swift -o "$bin/DogSCUIQA"
 testbin="$(xcrun swift build --package-path "$pkg" --show-bin-path)"
 testbundle="$(find "$testbin" -name '*PackageTests.xctest' -type d -print | head -n 1)"
 test -d "$testbundle"
