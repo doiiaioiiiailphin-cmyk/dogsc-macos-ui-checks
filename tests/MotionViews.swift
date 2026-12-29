@@ -201,6 +201,31 @@ final class MotionViews: XCTestCase {
             for dark in [false, true] {
                 app.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                 for scale in [CGFloat(1), CGFloat(2)] {
+                    for option in ElementMotionCurve.allCases {
+                        for state in ["selected","idle","hover"] {
+                            let selected = state == "selected"
+                            let name = option.editorSymbol
+                            let title = HStack(spacing: 6) {
+                                Group {
+                                    if let kind = EditorToolbarIconSurface.lineIcon(for: name) {
+                                        AppLineIcon(kind: kind, size: 13)
+                                    } else {
+                                        EditorSymbol(name, size: 13)
+                                    }
+                                }
+                                .modifier(AppChoiceIconFeedback())
+                                Text(appLocalized(option.editorTitle))
+                            }
+                            .modifier(AppChoiceContentFeedback())
+                            .font(.appUI(size: 12.5, weight: selected ? .semibold : .medium))
+                            .foregroundStyle(state == "idle" ? EditorTheme.secondaryText : EditorTheme.primaryText)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                            for width in [78,85,89,94,112] {
+                                try image(title, CGFloat(width), 26, scale, dark,
+                                    "timing-\(lang)-\(option.rawValue)-\(state)-\(width)")
+                            }
+                        }
+                    }
                     for (index, preset) in OpeningSequencePreset.gallery.enumerated() {
                         for selected in [false,true] {
                             for side in [78,79,84,85,86,87,88,89,90,91,92,93,94,96,98,102,110,118,126,134,144] {
