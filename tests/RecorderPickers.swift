@@ -27,6 +27,7 @@ final class RecorderPickers: XCTestCase {
         }
         app.appearance = NSAppearance(named: env["DOGSC_TEST_APPEARANCE"] == "dark" ? .darkAqua : .aqua)
         _ = AppLocalization.shared.apply(env["DOGSC_TEST_LANGUAGE"] == "en" ? .english : .simplifiedChinese)
+        try displayCorners(folder, dark: env["DOGSC_TEST_APPEARANCE"] == "dark")
         try await regions(folder)
         try await windows(folder)
         try await devices(folder)
@@ -34,6 +35,36 @@ final class RecorderPickers: XCTestCase {
         try await guides(folder)
         try await home(folder)
         try await scripts(folder)
+    }
+
+    @MainActor
+    private func displayCorners(_ folder: URL, dark: Bool) throws {
+        // CaptureDisplaySelection.swift, DisplaySelectionOverlay. The synthetic
+        // square keeps four separate transparent corners including their shadows.
+        let assets = folder.appendingPathComponent("shapes", isDirectory: true)
+        try FileManager.default.createDirectory(at: assets, withIntermediateDirectories: true)
+        for selected in [false, true] {
+            let shape = CaptureViewfinder(inset: selected ? 14 : 26, arm: selected ? 42 : 30)
+                .stroke(selected ? EditorTheme.accent : Color.white.opacity(0.72),
+                        style: StrokeStyle(lineWidth: selected ? 3 : 2,
+                                           lineCap: .round, lineJoin: .round))
+                .shadow(color: .black.opacity(0.4), radius: 8)
+                .frame(width: 192, height: 192)
+                .padding(16)
+                .environment(\.colorScheme, dark ? .dark : .light)
+            for scale in [1, 2] {
+                let renderer = ImageRenderer(content: shape.environment(\.displayScale, CGFloat(scale)))
+                renderer.scale = CGFloat(scale)
+                renderer.isOpaque = false
+                let picture = try XCTUnwrap(renderer.cgImage)
+                let bitmap = NSBitmapImageRep(cgImage: picture)
+                let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+                let label = selected ? "selected" : "idle"
+                let style = dark ? "dark" : "light"
+                let name = "viewfinder-\(label)-\(style)-\(scale).png"
+                try png.write(to: assets.appendingPathComponent(name), options: .atomic)
+            }
+        }
     }
 
     @MainActor
