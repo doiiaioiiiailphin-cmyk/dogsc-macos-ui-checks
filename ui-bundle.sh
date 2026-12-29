@@ -26,7 +26,19 @@ PLIST
 xcrun swiftc -swift-version 5 -F "$frameworks" -L "$extra" -framework XCTest \
   -Xlinker -rpath -Xlinker "$frameworks" -Xlinker -rpath -Xlinker "$extra" \
   capture/UITestHost.swift -o "$bin/DogSCUIQA"
-testbin="$(xcrun swift build --package-path "$pkg" --show-bin-path)"
-testbundle="$(find "$testbin" -name '*PackageTests.xctest' -type d -print | head -n 1)"
-test -d "$testbundle"
-"$bin/DogSCUIQA" "$testbundle" "$CASE"
+find "$pkg/.build" -type d -name '*.xctest' -print > "$RUNNER_TEMP/bundles.txt"
+cat "$RUNNER_TEMP/bundles.txt"
+testbundle="$(awk '/\/DogSCAppTests\.xctest$/ {print;exit}' "$RUNNER_TEMP/bundles.txt")"
+if [[ -z "$testbundle" ]]; then
+  testbundle="$(awk '/PackageTests\.xctest$/ {print;exit}' "$RUNNER_TEMP/bundles.txt")"
+fi
+if [[ -z "$testbundle" || ! -d "$testbundle" ]]; then
+  echo "Missing DogSCAppTests.xctest" >&2
+  exit 70
+fi
+echo "Running localized $CASE via $testbundle"
+"$bin/DogSCUIQA" "$testbundle" "$CASE" || {
+  code=$?
+  echo "Localized host returned $code" >&2
+  exit "$code"
+}
