@@ -13,6 +13,10 @@ done
 xcodebuild -version
 xcrun swift --version
 case "$CASE" in
+  controls)
+    bash capture/controls.sh "$src" "$RUNNER_TEMP/controls"
+    mv "$RUNNER_TEMP/controls" "$out/controls"
+    ;;
   glyphs)
     bash capture/glyphs.sh "$src" "$RUNNER_TEMP/icon-results"
     mv "$RUNNER_TEMP/icon-results" "$out/glyphs"
