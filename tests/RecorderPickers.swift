@@ -35,7 +35,41 @@ final class RecorderPickers: XCTestCase {
         try await guides(folder)
         try await home(folder)
         try await scripts(folder)
+        try await recordingNotices(folder)
         try quitLabels(folder)
+    }
+
+    @MainActor
+    private func recordingNotices(_ folder: URL) async throws {
+        // Use the original view and content list without installing the
+        // popover presenter's global input monitors or starting a recording.
+        let app = NSApplication.shared
+        let previousAppearance = app.appearance
+        let previousLanguage = AppLanguageSettings.shared.selection
+        defer {
+            _ = AppLocalization.shared.apply(previousLanguage)
+            app.appearance = previousAppearance
+        }
+        for (code, dark) in [("zh", false), ("zh", true), ("en", false)] {
+            _ = AppLocalization.shared.apply(code == "en" ? .english : .simplifiedChinese)
+            app.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let warning = RecordingQualityWarningPresentation.make(
+                recentWrittenFrames: 57, recentDroppedFrames: 3, recentElapsed: 1, totalDroppedFrames: 3)
+            let content = RecorderActionList(title: warning.title, items: [
+                .info(warning.recentDroppedFramesText), .info(warning.recentWriteHealthText),
+                .info(warning.droppedFramesText), .separator,
+                .info("可变帧率的正常降帧不会触发此提示"), .info("这是画面写入提示，与录音无关")
+            ])
+            let surface = content.fixedSize(horizontal: false, vertical: true)
+                .recorderSurface(radius: 16)
+                .environment(\.colorScheme, dark ? .dark : .light)
+            let root = NSHostingView(rootView: surface)
+            let size = root.fittingSize
+            let window = own(root, NSSize(width: 290, height: size.height.rounded(.up)))
+            let name = "quality-\(code)-" + (dark ? "dark" : "light")
+            try await shot(window, name, folder)
+            retire(window)
+        }
     }
 
     @MainActor
