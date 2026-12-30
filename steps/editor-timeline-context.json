@@ -1,0 +1,138 @@
+[
+ {
+  "label": "跳过引导",
+  "wait": 850,
+  "shot": "overview"
+ },
+ {
+  "window": "cn.laogou.dogsc.editor-window",
+  "right": [
+   1288,
+   808
+  ],
+  "wait": 660,
+  "shot": "empty"
+ },
+ {
+  "key": "esc",
+  "wait": 420
+ },
+ {
+  "label": "片段 2",
+  "method": "right",
+  "wait": 660,
+  "shot": "primary-before"
+ },
+ {
+  "key": "esc",
+  "wait": 420
+ },
+ {
+  "window": "cn.laogou.dogsc.editor-window",
+  "click": [
+   709,
+   776
+  ],
+  "wait": 690,
+  "shot": "seek"
+ },
+ {
+  "label": "片段 2",
+  "method": "right",
+  "wait": 690,
+  "shot": "primary-at"
+ },
+ {
+  "key": "esc",
+  "wait": 420
+ },
+ {
+  "label": "指针向右移动片段",
+  "method": "right",
+  "wait": 660,
+  "shot": "subtitle"
+ },
+ {
+  "key": "esc",
+  "wait": 420
+ },
+ {
+  "id": "editor.timeline.markers",
+  "wait": 740
+ },
+ {
+  "id": "editor.timeline.toggleMarker",
+  "wait": 800
+ },
+ {
+  "key": "esc",
+  "wait": 570,
+  "shot": "mark"
+ },
+ {
+  "label": "标记 1",
+  "method": "right",
+  "wait": 690,
+  "shot": "marker"
+ },
+ {
+  "key": "esc",
+  "wait": 490
+ },
+ {
+  "key": "esc",
+  "wait": 550
+ },
+ {
+  "id": "editor.settings.motion",
+  "method": "click",
+  "wait": 800,
+  "shot": "movement"
+ },
+ {
+  "label": "缓推",
+  "method": "click",
+  "wait": 890,
+  "shot": "push"
+ },
+ {
+  "label": "缩放动画 1",
+  "method": "right",
+  "wait": 730,
+  "shot": "zoom"
+ },
+ {
+  "key": "esc",
+  "wait": 530
+ },
+ {
+  "id": "editor.settings.back",
+  "method": "click",
+  "wait": 800
+ },
+ {
+  "id": "editor.settings.screenEffects",
+  "method": "click",
+  "wait": 1250,
+  "shot": "effects"
+ },
+ {
+  "window": "cn.laogou.dogsc.editor-window",
+  "click": [
+   1759,
+   123
+  ],
+  "wait": 850,
+  "shot": "range"
+ },
+ {
+  "label": "画面效果片段",
+  "method": "right",
+  "wait": 690,
+  "shot": "screen-effect"
+ },
+ {
+  "key": "esc",
+  "wait": 500
+ }
+]
