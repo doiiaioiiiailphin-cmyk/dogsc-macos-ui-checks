@@ -77,8 +77,8 @@ private struct SmallButton: View {
         try data.write(to: file, options: .withoutOverwriting)
     }
 
-    private static func monoMetrics() -> [String: Double] {
-        let font = NSFont.monospacedSystemFont(ofSize: 10.5, weight: .medium)
+    private static func monoMetrics(_ size: CGFloat = 10.5) -> [String: Double] {
+        let font = NSFont.monospacedSystemFont(ofSize: size, weight: .medium)
         var values: [String: Double] = [:]
         for count in [1, 16, 64, 128, 256] {
             let row = NSAttributedString(string: String(repeating: "0", count: count),
@@ -133,6 +133,19 @@ private struct SmallButton: View {
         defer { window.close() }
         try await Task.sleep(for: .milliseconds(200))
         let typographic = monoMetrics()
+        // A clock in the source viewer and dynamic time/count suffixes in
+        // timeline badges. These are synthetic strings and measurements only.
+        let digits = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
+        var samples: [String: [CGFloat]] = [:]
+        for value in ["0", "00", "000", "0000", "1", "0123456789", "A", "‹ A", "A ›",
+                      "A  00:00", "A  00:00:00", "A  00:00 ›", "A  0/0", "A  00/00",
+                      "A 0", "A 01", "A 012", "A 0123", "A 01234", "A 012345"] {
+            let box = NSAttributedString(string: value, attributes: [.font: digits]).size()
+            samples[value] = [box.width, box.height]
+        }
+        let numeric: [String: Any] = ["mono14": monoMetrics(14), "digits10.5": samples]
+        let measures = try JSONSerialization.data(withJSONObject: numeric, options: [.sortedKeys])
+        try measures.write(to: folder.appendingPathComponent("numeric.json"), options: .withoutOverwriting)
         var rows = [[String: Any]]()
         for dark in [false, true] {
             let scheme = dark ? "dark" : "light"
