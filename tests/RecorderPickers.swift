@@ -121,6 +121,7 @@ final class RecorderPickers: XCTestCase {
             let window = own(root, NSSize(width: 290, height: size.height.rounded(.up)))
             let name = "quality-\(code)-" + (dark ? "dark" : "light")
             try await shot(window, name, folder)
+            try await measure(surface, window, name, folder)
             retire(window)
         }
     }
@@ -332,6 +333,39 @@ final class RecorderPickers: XCTestCase {
         try await shot(panel,"display-selected",folder)
     }
 
+
+    // Text.LayoutKey runs in an isolated second host. Only original fixtures,
+    // never a display, an external window or a user project. The runner
+    // removes the temporary print surface after measuring its text.
+    @MainActor
+    private func measure<V: View>(_ content: V, _ window: NSWindow, _ name: String,
+                                  _ folder: URL) async throws {
+        guard #available(macOS 15.0, *),
+              let scratchPath = ProcessInfo.processInfo.environment["CONTROL_PRINT_DIR"],
+              scratchPath.hasPrefix("/"),
+              window.identifier?.rawValue == "DogSC.RecorderPickers.fixture",
+              let size = window.contentView?.bounds.size else { return }
+        let scratch = URL(fileURLWithPath: scratchPath, isDirectory: true)
+        let original = try Data(contentsOf: folder.appendingPathComponent(name + ".png"))
+        let path = folder.appendingPathComponent(name + ".json")
+        var meta = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: path)) as? [String:Any])
+        let tray = NSPanel(contentRect: NSRect(origin: CGPoint(x:64,y:64), size:size),
+                           styleMask: [.borderless,.nonactivatingPanel], backing: .buffered, defer: false)
+        tray.isReleasedWhenClosed = false
+        tray.ignoresMouseEvents = true
+        tray.isOpaque = false
+        tray.backgroundColor = .clear
+        tray.hasShadow = false
+        tray.appearance = window.effectiveAppearance
+        tray.orderFrontRegardless()
+        defer { retire(tray) }
+        let dark = window.effectiveAppearance.bestMatch(from: [.aqua,.darkAqua]) == .darkAqua
+        let inventory = try await LayoutProbe().textInventory(content,tray,dark,original,scratch,name)
+        meta["textInventory"] = inventory
+        let json = try JSONSerialization.data(withJSONObject: meta, options: [.prettyPrinted,.sortedKeys])
+        try json.write(to: path, options: .atomic)
+    }
+
     @MainActor
     private func guides(_ folder: URL) async throws {
         for kind in [FirstUseTourKind.recorder, .permissions] {
@@ -342,7 +376,9 @@ final class RecorderPickers: XCTestCase {
                 let h = ceil(max(138, view.fittingSize.height))
                 let window = own(view, CGSize(width: 302, height: h))
                 defer { retire(window) }
-                try await shot(window, "tour-\(kind.rawValue)-\(index + 1)", folder)
+                let name = "tour-\(kind.rawValue)-\(index + 1)"
+                try await shot(window, name, folder)
+                try await measure(view.rootView, window, name, folder)
             }
         }
     }
@@ -371,6 +407,7 @@ final class RecorderPickers: XCTestCase {
         let window = host(home, DogLanding.card)
         defer { retire(window) }
         try await shot(window,"welcome-plain",folder)
+        try await measure(home, window, "welcome-plain", folder)
         state.isOpeningProject = true
         try await shot(window,"welcome-opening",folder)
         state.isOpeningProject = false
@@ -392,8 +429,10 @@ final class RecorderPickers: XCTestCase {
         let reviewWindow = host(review, DogLanding.card)
         defer { retire(reviewWindow) }
         try await shot(reviewWindow,"welcome-review",folder)
+        try await measure(review, reviewWindow, "welcome-review", folder)
         state.showsAccess = true
         try await shot(reviewWindow,"welcome-access-review",folder)
+        try await measure(review, reviewWindow, "welcome-access-review", folder)
         let recording = model.recordingRuns.active != nil
         XCTAssertFalse(recording)
     }
