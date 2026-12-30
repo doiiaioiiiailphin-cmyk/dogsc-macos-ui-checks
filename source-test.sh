@@ -107,7 +107,7 @@ case "$CASE" in
     bash capture/glyphs.sh "$src" "$RUNNER_TEMP/icon-results"
     mv "$RUNNER_TEMP/icon-results" "$out/glyphs"
     ;;
-  build|RecorderViews|RecorderPickers|EditorViews|WelcomeViews|SettingsViews|TitleViews|SoundViews|CursorViews|MotionViews|AssistantViews|ControlViews|AssistantMeterViews|GroupViews|SingleViews|ButtonViews|StatusViews|ChromeViews|LibraryViews|OutputViews)
+  build|RecorderViews|RecorderPickers|EditorViews|WelcomeViews|SettingsViews|TitleViews|SoundViews|CursorViews|MotionViews|AssistantViews|ControlViews|AssistantMeterViews|GroupViews|SingleViews|ButtonViews|StatusViews|ChromeViews|LibraryViews|OutputViews|CameraOutputViews)
     if [[ "$CASE" == MotionViews || "$CASE" == AssistantMeterViews ]]; then bash motion.sh; fi
     pkg="$RUNNER_TEMP/package"
     mkdir -p "$pkg"
