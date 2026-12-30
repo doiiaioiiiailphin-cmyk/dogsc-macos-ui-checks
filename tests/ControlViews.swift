@@ -144,6 +144,31 @@ final class ControlViews: XCTestCase {
         let bytes=try JSONSerialization.data(withJSONObject:meta,options:[.sortedKeys])
         try bytes.write(to:path.appendingPathExtension("json"),options:.atomic)
         try png.write(to:path.appendingPathExtension("png"),options:.atomic)
+        if let staging=ProcessInfo.processInfo.environment["CONTROL_PRINT_DIR"] {
+            let scratch=URL(fileURLWithPath:staging,isDirectory:true)
+            // Measure the same window after saving the actual screenshot. Keep
+            // redirected print and SwiftUI rendering observations independent.
+            let data=host.dataWithPDF(inside:host.bounds)
+            try data.write(to:scratch.appendingPathComponent(name+"-view.pdf"))
+            @MainActor func scrolls(_ v:NSView) -> [NSScrollView] {
+                if let s=v as? NSScrollView {return [s]}
+                return v.subviews.flatMap {scrolls($0)}
+            }
+            if let doc=scrolls(host).first?.documentView,doc.bounds.width>0,doc.bounds.height>0 {
+                let file=scratch.appendingPathComponent(name+"-document.pdf")
+                try doc.dataWithPDF(inside:doc.bounds).write(to:file)
+            }
+            let file=scratch.appendingPathComponent(name+"-swift.pdf")
+            var media=CGRect(x:0,y:0,width:width,height:height)
+            if let ctx=CGContext(file as CFURL,mediaBox:&media,nil) {
+                ctx.beginPDFPage(nil)
+                let renderer=ImageRenderer(content:view)
+                renderer.proposedSize=ProposedViewSize(width:width,height:height)
+                renderer.render(rasterizationScale:1) {_,draw in draw(ctx)}
+                ctx.endPDFPage()
+                ctx.closePDF()
+            }
+        }
     }
     @MainActor
     func testParameters() async throws {

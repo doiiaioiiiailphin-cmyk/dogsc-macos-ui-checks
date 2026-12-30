@@ -137,6 +137,10 @@ case "$CASE" in
       fi
       export DOGSC_UI_OUT="$out/$CASE"
       export DOGSC_TEST_APPEARANCE="$THEME"
+      if [[ "$CASE" == ControlViews ]]; then
+        export CONTROL_PRINT_DIR="$RUNNER_TEMP/print-scratch"
+        mkdir -p "$CONTROL_PRINT_DIR"
+      fi
       xcrun swiftc -swift-version 5 capture/Display.swift -o "$RUNNER_TEMP/size"
       "$RUNNER_TEMP/size" --hold 1650 > "$out/display.json" &
       display_pid=$!
@@ -152,6 +156,13 @@ case "$CASE" in
         echo 'Xcode runner, no resource bundle' > "$out/localization.txt"
       fi
       test -n "$(find "$DOGSC_UI_OUT" -name '*.png' -print | head -n1)"
+      if [[ "$CASE" == ControlViews ]]; then
+        python3 -m venv "$RUNNER_TEMP/qa-metrics"
+        py="$RUNNER_TEMP/qa-metrics/bin/python"
+        echo 'pymupdf==1.26.5 --hash=sha256:d58599479bc471d3ae56c3d68d9160d0b7de8a3bd40221ddc3a4eaae2d281b86' > "$RUNNER_TEMP/wheel.txt"
+        "$py" -m pip install --only-binary=:all: --no-deps --require-hashes -r "$RUNNER_TEMP/wheel.txt"
+        "$py" capture/measure_pdf.py "$DOGSC_UI_OUT" "$CONTROL_PRINT_DIR"
+      fi
     fi
     diff -qr "$src/Sources" "$pkg/Sources"
     diff -qr "$src/Resources" "$pkg/Resources"
