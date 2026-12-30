@@ -64,4 +64,6 @@ guard ProcessInfo.processInfo.environment["GITHUB_ACTIONS"]=="true", CommandLine
 let folder=URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
 try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
 _ = NSApplication.shared
-for scale in [1,2] { try testPhases(at:folder,scale:scale) }
+try MainActor.assumeIsolated {
+    for scale in [1,2] { try testPhases(at:folder,scale:scale) }
+}

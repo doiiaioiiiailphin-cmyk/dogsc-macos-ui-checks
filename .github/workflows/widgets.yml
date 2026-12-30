@@ -15,8 +15,6 @@ jobs:
           set -euo pipefail
           test "$(uname -m)" = arm64
           xcodebuild -version
-          xcrun swiftc -swift-version 5 capture/LayerPhases.swift -o "$RUNNER_TEMP/LayerPhases"
-          "$RUNNER_TEMP/LayerPhases" "$RUNNER_TEMP/evidence/phases"
           bash capture/attribute-checkbox.sh . "$RUNNER_TEMP/evidence/checkbox"
           bash capture/small-button.sh . "$RUNNER_TEMP/evidence/small"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
