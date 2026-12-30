@@ -524,6 +524,13 @@ final class AgentTimelineViews: XCTestCase {
         var entries = [InkRecord]()
         var used = Set<String>()
         let clocks = ["0:00","00:00","0:00:00","00:00:00","000:00:00"]
+        let hosts = try [1, 2].map { try InkFixture(scale:$0, dark:false) }
+        defer {
+            for host in hosts {
+                host.panel.orderOut(nil)
+                host.panel.close()
+            }
+        }
         let font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
         func snapshot(_ line: String, limit: CGFloat? = nil) throws {
             let key = line.map { $0.isNumber ? "#" : String($0) }.joined()
@@ -549,11 +556,15 @@ final class AgentTimelineViews: XCTestCase {
                 let group = CALayer()
                 group.bounds = CGRect(x:0,y:0,width:w,height:h * CGFloat(count))
                 group.contentsScale = CGFloat(scale)
+                group.anchorPoint = .zero
+                group.position = .zero
+                group.setAffineTransform(CGAffineTransform(scaleX: CGFloat(scale), y: CGFloat(scale)))
+                hosts[scale - 1].backingLayer.addSublayer(group)
+                defer { group.removeFromSuperlayer() }
                 for digit in 0..<count {
                     let v = key.replacingOccurrences(of:"#",with:String(digit))
                     let ink = NSAttributedString(string:v, attributes:[.font:font,.foregroundColor:NSColor.white])
-                    let child = CATextLayer()
-                    child.actions = ["contents": NSNull()]
+                    let child = CATextLayer.timelineReadout()
                     child.string = ink
                     child.contentsScale = CGFloat(scale)
                     child.alignmentMode = .center
@@ -562,6 +573,7 @@ final class AgentTimelineViews: XCTestCase {
                     group.addSublayer(child)
                     if scale == 1 { widths.append(ink.size().width) }
                 }
+                CATransaction.flush()
                 let image = try InkReadout.model(group,scale:scale)
                 let png = dest.appendingPathComponent("\(number)-\(scale)x.png")
                 try InkReadout.save(image, at:png)
