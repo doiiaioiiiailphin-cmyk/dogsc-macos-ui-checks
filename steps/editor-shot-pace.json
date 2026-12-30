@@ -1,0 +1,19 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.settings.motion","wait":890,"shot":"home","method":"click"},
+  {"label":"缓推","wait":910,"shot":"push","method":"click"},
+  {"label":"连续","wait":750,"shot":"tracking","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1755,123],"wait":780,"shot":"timing"},
+  {"label":"拉远","wait":900,"shot":"pull","method":"click"},
+  {"label":"定格放大","wait":900,"shot":"hold","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1825,543,-1860],"wait":700,"shot":"hold-bottom"},
+  {"label":"片段时间","wait":700,"shot":"expand","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1825,543,-1860],"wait":600,"shot":"more"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1825,543,1900],"wait":720,"shot":"top"},
+  {"label":"缓推","wait":780,"shot":"slow","method":"click"},
+  {"id":"editor.motion.motionBlur","wait":700,"shot":"blur","method":"click"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1825,543,-1860],"wait":700,"shot":"slow-bottom"},
+  {"id":"editor.settings.back","wait":700,"shot":"home-again","method":"click"},
+  {"id":"editor.settings.motion","wait":1000,"shot":"switch","method":"click"},
+  {"label":"拉远","wait":1250,"shot":"as-pull","method":"click"}
+]

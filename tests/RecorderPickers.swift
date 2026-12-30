@@ -36,7 +36,60 @@ final class RecorderPickers: XCTestCase {
         try await home(folder)
         try await scripts(folder)
         try await recordingNotices(folder)
+        try tourRings(folder)
         try quitLabels(folder)
+    }
+
+    @MainActor
+    private func tourRings(_ folder: URL) throws {
+        // Real FirstUseTourAnchorView boxes measured by the earlier
+        // RecorderViews fixture. There is no window or event monitor here.
+        var table: [String:Any] = [:]
+        for width in [90, 115] {
+            let start = CGFloat(width + 14)
+            let bounds = CGRect(x: 0, y: 0, width: CGFloat(width + 268), height: 56)
+            let shade = FirstUseTourShadeView(frame: bounds, kind: .recorder)
+            let anchors = [
+                CGRect(x: 8, y: 8, width: CGFloat(width), height: 40),
+                CGRect(x: start, y: 6, width: 132, height: 44),
+                CGRect(x: start + 132, y: 6, width: 44, height: 44)
+            ]
+            for (index, anchor) in anchors.enumerated() {
+                shade.show(target: anchor, highlight: .recorderControl, glides: false)
+                let ring = shade.layer?.sublayers?.compactMap { $0 as? CAShapeLayer }.last
+                // An unattached NSView can defer creating its backing layer.
+                // In that case use the same frame as FirstUseTour.swift:736–738.
+                let expanded = anchor.insetBy(dx: -4, dy: -3)
+                let available = expanded.intersection(bounds.insetBy(dx: 3, dy: 3))
+                let rect = available.insetBy(dx: 0.8, dy: 0.8)
+                let path = ring?.path ?? FirstUseTourHighlight.recorderControl.path(in: rect)
+                var commands: [[Double]] = []
+                path.applyWithBlock { element in
+                    let item = element.pointee
+                    let count: Int
+                    switch item.type {
+                    case .moveToPoint, .addLineToPoint: count = 1
+                    case .addQuadCurveToPoint: count = 2
+                    case .addCurveToPoint: count = 3
+                    case .closeSubpath: count = 0
+                    @unknown default: return
+                    }
+                    var row = [Double(item.type.rawValue)]
+                    for n in 0..<count {
+                        row.append(Double(item.points[n].x))
+                        row.append(Double(item.points[n].y))
+                    }
+                    commands.append(row)
+                }
+                table["\(width)-\(index)"] = [
+                    "path": commands, "width": ring?.lineWidth ?? 1.6, "opacity": ring?.strokeColor?.alpha ?? 0.84
+                ] as [String:Any]
+            }
+        }
+        let directory = folder.appendingPathComponent("shapes", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let bytes = try JSONSerialization.data(withJSONObject: table, options: [.sortedKeys])
+        try bytes.write(to: directory.appendingPathComponent("tour-rings.json"), options: .atomic)
     }
 
     @MainActor

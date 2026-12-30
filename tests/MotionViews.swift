@@ -75,7 +75,7 @@ private struct RunView: View {
                     .animation(Animation(probe), value: trigger.changed)
             }
         }
-        .frame(width: 80, height: 240)
+        .frame(width: 80, height: max(240, CGFloat(probes.count * 6 + 8)))
     }
 }
 
@@ -124,14 +124,28 @@ final class MotionViews: XCTestCase {
             ("windowHover", .timingCurve(0.2,0.9,0.2,1,duration:0.21)),
             ("selectionIn", .easeOut(duration: 0.16)),
             ("capturePressed", .easeOut(duration: 0.09)),
-            ("laneRemove", .easeIn(duration: 0.10))
+            ("laneRemove", .easeIn(duration: 0.10)),
+            // FirstUseTour.swift:499-530, 764-775, RecorderSurfaceStyle.swift:21.
+            ("tourStep", .easeOut(duration: 0.145)),
+            ("tourTransfer", .easeOut(duration: 0.25)),
+            ("tourStart", .easeOut(duration: 0.3)),
+            ("tourShade", .timingCurve(0.3, 0, 0.1, 1, duration: 0.36)),
+            ("tourGlide", .interpolatingSpring(mass: RecorderMotion.settleSpring.mass,
+                stiffness: RecorderMotion.settleSpring.stiffness, damping: RecorderMotion.settleSpring.damping)),
+            // RecordingCompletionWindow.swift:225, 249 and 261.
+            ("reviewIn", .timingCurve(0.22, 0.72, 0.18, 1, duration: 0.22)),
+            ("reviewOut", .easeIn(duration: 0.15)),
+            ("reviewOutReduced", .easeIn(duration: 0.08)),
+            // CaptureSelectionTransition.swift:82, CaptureWindowSelection.swift:821.
+            ("selectionReveal", .easeOut(duration: 0.18))
         ]
         let probes: [Probe] = inputs.compactMap { item in
             item.1.map { Probe(key: item.0, upstream: $0) }
         }
         let trigger = Trigger()
         let host = NSHostingController(rootView: RunView(trigger: trigger, probes: probes))
-        let window = NSPanel(contentRect: NSRect(x: 100, y: 150, width: 80, height: 240),
+        let window = NSPanel(contentRect: NSRect(x: 100, y: 150, width: 80,
+                                                 height: max(240, CGFloat(probes.count * 6 + 8))),
                              styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.ignoresMouseEvents = true
