@@ -1,0 +1,15 @@
+[
+ {"shot":"welcome"},
+ {"label":"项目库","wait":1000,"shot":"home"},
+ {"id":"library.newFolder","wait":800,"shot":"folder"},
+ {"label":"角标","shot":"badge"},
+ {"key":"esc"},
+ {"label":"我的图片","shot":"photo"},
+ {"key":"esc"},
+ {"label":"查看全部","shot":"all"},
+ {"id":"library.newProject","wait":800,"shot":"new"},
+ {"key":"return","wait":1800,"shot":"import"},
+ {"label":"项目库","wait":850,"shot":"recent"},
+ {"label":"剪辑轨迹","shot":"trace"},
+ {"label":"查看全部","shot":"list"}
+]
