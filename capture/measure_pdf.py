@@ -39,12 +39,27 @@ count=0
 for meta in sorted(out.rglob("*.json")):
     record=json.loads(meta.read_bytes())
     observed={}
-    for mode in ("view","swift","document"):
+    for mode in ("view","swift","document","text"):
         path=temp/(meta.stem+"-"+mode+".pdf")
         if not path.exists():continue
         try:observed[mode]=read(path)
         except Exception as err:print("Skipped",meta.stem,mode,type(err).__name__)
     if not observed:continue
+    if "text" in observed:
+        inventory=record["textInventory"]["lines"]
+        for row in observed["text"]["text"]:
+            x,y=row["baseline"]
+            i=round((y-30)/48)
+            if not 0<=i<len(inventory) or abs(y-(i*48+30))>12:continue
+            line=inventory[i]
+            x0,y0=line["baseline"]
+            kx,ky=x0-8,y0-(i*48+30)
+            copy=dict(row)
+            copy["box"]=[row["box"][0]+kx,row["box"][1]+ky,*row["box"][2:]]
+            copy["baseline"]=[x+kx,y+ky]
+            line.setdefault("spans",[]).append(copy)
+        print("Lines",len(inventory),"matched",sum("spans" in x for x in inventory),"unchanged",record["textInventory"]["observedSamePNG"])
+        del observed["text"]
     record["printObservations"]=observed
     meta.write_text(json.dumps(record,ensure_ascii=False,separators=(",",":"),allow_nan=False),encoding="utf8")
     print(meta.stem,[(k,len(v["text"]),len(v["shapes"]),len(v["bitmaps"])) for k,v in observed.items()])
