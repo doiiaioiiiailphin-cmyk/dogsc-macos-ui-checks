@@ -1,0 +1,48 @@
+name: Project library measurements
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  projects:
+    runs-on: macos-26
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: laogou717/dogsc
+          ref: 81b45fb3f5818812ffa73ea0c754b34aabda4469
+          path: source
+          persist-credentials: false
+      - name: Measure SwiftUI transitions
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/evidence"
+          {
+            sed -n '1,5p;10,80p' tests/MotionViews.swift
+            echo '@main struct Sample {
+              @MainActor static func main() async throws {
+                let _ = NSApplication.shared
+                let probes = [Probe(key: "folderRaise", upstream: .spring(duration: 0.38, bounce: 0.15)),
+                              Probe(key: "expandTrace", upstream: .snappy(duration: 0.25))]'
+            sed -n '147,162p' tests/MotionViews.swift
+            echo 'let result = Table.shared.snapshot
+                precondition(result.count == probes.count)
+                try JSONEncoder().encode(result).write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
+              }
+            }'
+          } > "$RUNNER_TEMP/Measure.swift"
+          xcrun swiftc -swift-version 5 -parse-as-library -target arm64-apple-macosx14.2 "$RUNNER_TEMP/Measure.swift" -o "$RUNNER_TEMP/probe"
+          "$RUNNER_TEMP/probe" "$RUNNER_TEMP/evidence/springs.json"
+      - name: Extract original CGPaths
+        if: always()
+        run: bash capture/project-glyphs.sh source "$RUNNER_TEMP/evidence/glyphs" --paths-only
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: dogsc-native
+          path: ${{ runner.temp }}/evidence/
+          retention-days: 1
+          if-no-files-found: error
