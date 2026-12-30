@@ -113,7 +113,7 @@ case "$CASE" in
     bash capture/glyphs.sh "$src" "$RUNNER_TEMP/icon-results"
     mv "$RUNNER_TEMP/icon-results" "$out/glyphs"
     ;;
-  build|RecorderViews|RecorderPickers|EditorViews|WelcomeViews|SettingsViews|TitleViews|SoundViews|CursorViews|MotionViews|AssistantViews|ControlViews|AssistantMeterViews|GroupViews|SingleViews|ButtonViews|StatusViews|ChromeViews|LibraryViews|OutputViews|CameraOutputViews)
+  build|RecorderViews|RecorderPickers|EditorViews|WelcomeViews|SettingsViews|TitleViews|SoundViews|CursorViews|MotionViews|AssistantViews|ControlViews|AssistantMeterViews|GroupViews|SingleViews|ButtonViews|StatusViews|ChromeViews|LibraryViews|OutputViews|CameraOutputViews|RecorderCardViews)
     if [[ "$CASE" == MotionViews || "$CASE" == AssistantMeterViews ]]; then bash motion.sh; fi
     pkg="$RUNNER_TEMP/package"
     mkdir -p "$pkg"
@@ -146,7 +146,7 @@ case "$CASE" in
       fi
       export DOGSC_UI_OUT="$out/$CASE"
       export DOGSC_TEST_APPEARANCE="$THEME"
-      if [[ "$CASE" == ControlViews || "$CASE" == GroupViews || "$CASE" == SingleViews || "$CASE" == LibraryViews || "$CASE" == RecorderViews || "$CASE" == RecorderPickers ]]; then
+      if [[ "$CASE" == ControlViews || "$CASE" == GroupViews || "$CASE" == SingleViews || "$CASE" == LibraryViews || "$CASE" == RecorderViews || "$CASE" == RecorderPickers || "$CASE" == RecorderCardViews ]]; then
         cp tests/LayoutProbe.swift "$pkg/Tests/DogSCAppTests/"
         export CONTROL_PRINT_DIR="$RUNNER_TEMP/print-scratch"
         mkdir -p "$CONTROL_PRINT_DIR"
