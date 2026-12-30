@@ -1,0 +1,19 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"window":"cn.laogou.dogsc.editor-window","move":[1425,209],"wait":690,"shot":"home"},
+  {"id":"editor.settings.background","method":"move","wait":400,"shot":"over-background"},
+  {"id":"editor.settings.layout","method":"move","wait":400,"shot":"over-layout"},
+  {"id":"editor.settings.mockup","method":"move","wait":400,"shot":"over-mockup"},
+  {"id":"editor.settings.cursor","method":"move","wait":400,"shot":"over-cursor"},
+  {"id":"editor.settings.motion","method":"move","wait":400,"shot":"over-motion"},
+  {"id":"editor.settings.screenEffects","method":"move","wait":400,"shot":"over-screenEffects"},
+  {"id":"editor.programme.keyboard","method":"move","wait":400,"shot":"over-keyboard"},
+  {"id":"editor.programme.sound","method":"move","wait":400,"shot":"over-sound"},
+  {"id":"editor.programme.opening","method":"move","wait":400,"shot":"over-opening"},
+  {"id":"editor.settings.layout","method":"click","wait":920,"shot":"layout"},
+  {"window":"cn.laogou.dogsc.editor-window","move":[1425,209],"wait":570,"shot":"layout-still"},
+  {"id":"editor.settings.layout","method":"click","wait":810,"shot":"folded"},
+  {"id":"editor.settings.screenEffects","method":"click","wait":5200,"shot":"fx"},
+  {"window":"cn.laogou.dogsc.editor-window","move":[1425,209],"wait":3800,"shot":"fx-settled"},
+  {"id":"editor.settings.back","method":"click","wait":770,"shot":"back"}
+]
