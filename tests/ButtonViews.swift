@@ -1,5 +1,6 @@
-// Local XCTest fixture only. Synthetic NSEvents go directly to this test panel.
-// No desktop capture, cursor movement, application actions or external resources.
+// Isolated XCTest fixture only. Clicks go directly to this synthetic NSPanel.
+// Only the temporary GitHub-hosted Mac may move the pointer over this same
+// panel, after both process and topmost-window checks. No desktop capture.
 import AppKit
 import SwiftUI
 import XCTest
@@ -15,6 +16,30 @@ private enum Plate: String, CaseIterable {
     var entered = false
     var activated = false
     var dragging = false
+}
+
+@MainActor private final class TestPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+
+    static var hostedTest: Bool {
+        let env = ProcessInfo.processInfo.environment
+        return env["GITHUB_ACTIONS"] == "true" && env["RUNNER_OS"] == "macOS" &&
+            env["RUNNER_ENVIRONMENT"] == "github-hosted" && env["DOGSC_UI_OUT"] != nil
+    }
+
+    func moveInside(_ point: NSPoint) {
+        guard Self.hostedTest, isVisible, isKeyWindow, NSApp.isActive,
+              NSApp.window(withWindowNumber: windowNumber) === self,
+              let screen = NSScreen.screens.first else { return }
+        let destination = convertPoint(toScreen: point)
+        guard frame.insetBy(dx: 1, dy: 1).contains(destination), screen.frame.contains(destination),
+              NSWindow.windowNumber(at: destination, belowWindowWithWindowNumber: 0) == windowNumber else { return }
+        let position = CGPoint(x: destination.x, y: screen.frame.maxY - destination.y)
+        let source = CGEventSource(stateID: .hidSystemState)
+        guard let event = CGEvent(mouseEventSource: source, mouseType: .mouseMoved,
+                                  mouseCursorPosition: position, mouseButton: .left) else { return }
+        event.post(tap: .cghidEventTap)
+    }
 }
 
 @MainActor private struct OriginalControl: View {
@@ -76,20 +101,25 @@ final class ButtonViews: XCTestCase {
             .frame(width: 200, height: 48)
             .environment(\.colorScheme, dark ? .dark : .light)
         let controller = NSHostingController(rootView: view)
-        let panel = NSPanel(contentRect: CGRect(x: 18,y: 112,width: 200,height: 48),
-                            styleMask: [.borderless,.nonactivatingPanel], backing: .buffered, defer: false)
+        let panel = TestPanel(contentRect: CGRect(x: 18,y: 112,width: 200,height: 48),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.hasShadow = false
         panel.backgroundColor = .clear
         panel.isReleasedWhenClosed = false
         panel.acceptsMouseMovedEvents = true
         panel.contentViewController = controller
-        // The panel initially has to be clear of the stationary pointer.
-        // Neither the pointer nor any other window is moved in this test.
+        // Begin outside the pointer so no previous hover leaks into idle.
         if panel.frame.contains(NSEvent.mouseLocation) {
             panel.setFrameOrigin(NSPoint(x: 260, y: 112))
         }
-        panel.orderFrontRegardless()
+        if TestPanel.hostedTest {
+            NSApp.activate()
+            panel.makeKeyAndOrderFront(nil)
+            panel.makeFirstResponder(nil)
+        } else {
+            panel.orderFrontRegardless()
+        }
         defer { panel.orderOut(nil); panel.close() }
         controller.view.layoutSubtreeIfNeeded()
         panel.displayIfNeeded()
@@ -126,17 +156,11 @@ final class ButtonViews: XCTestCase {
             try move(.mouseMoved, corner, 1)
             try await Task.sleep(for: .milliseconds(135))
             try save("idle")
-            // Mouse-moved messages alone don't establish tracking-area
-            // membership. Position only our transparent test panel so
-            // AppKit can enter SwiftUI's real tracking area. Never serialize
-            // a screen coordinate or acquire pixels outside controller.view.
-            let point = NSEvent.mouseLocation
-            let midpoint = panel.convertPoint(toScreen: center)
-            panel.setFrameOrigin(NSPoint(x: panel.frame.minX + point.x - midpoint.x,
-                                         y: panel.frame.minY + point.y - midpoint.y))
-            controller.view.updateTrackingAreas()
-            panel.displayIfNeeded()
+            // The local NSEvents are sufficient for presses; actual tracking
+            // area entry also needs a WindowServer pointer update.
+            panel.moveInside(corner)
             try await Task.sleep(for: .milliseconds(80))
+            panel.moveInside(center)
             try move(.mouseMoved, center, 2)
             try await Task.sleep(for: .milliseconds(245))
             try save("hover-requested")
