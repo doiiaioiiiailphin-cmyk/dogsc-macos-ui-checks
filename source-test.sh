@@ -137,7 +137,8 @@ case "$CASE" in
       fi
       export DOGSC_UI_OUT="$out/$CASE"
       export DOGSC_TEST_APPEARANCE="$THEME"
-      if [[ "$CASE" == ControlViews ]]; then
+      if [[ "$CASE" == ControlViews || "$CASE" == GroupViews || "$CASE" == RecorderViews ]]; then
+        cp tests/LayoutProbe.swift "$pkg/Tests/DogSCAppTests/"
         export CONTROL_PRINT_DIR="$RUNNER_TEMP/print-scratch"
         mkdir -p "$CONTROL_PRINT_DIR"
       fi
@@ -156,7 +157,7 @@ case "$CASE" in
         echo 'Xcode runner, no resource bundle' > "$out/localization.txt"
       fi
       test -n "$(find "$DOGSC_UI_OUT" -name '*.png' -print | head -n1)"
-      if [[ "$CASE" == ControlViews ]]; then
+      if [[ -n "${CONTROL_PRINT_DIR:-}" ]] && compgen -G "$CONTROL_PRINT_DIR/*.pdf" >/dev/null; then
         python3 -m venv "$RUNNER_TEMP/qa-metrics"
         py="$RUNNER_TEMP/qa-metrics/bin/python"
         echo 'pymupdf==1.26.5 --hash=sha256:d58599479bc471d3ae56c3d68d9160d0b7de8a3bd40221ddc3a4eaae2d281b86' > "$RUNNER_TEMP/wheel.txt"

@@ -112,10 +112,16 @@ final class GroupViews: XCTestCase {
         let theme = dark ? "dark" : "light"
         let key = [lang,theme,name,String(Int(width)),String(Int(height))].joined(separator:"-")
         let path = folder.appendingPathComponent(key)
-        let metadata:Record = ["name":key,"renderer":"AppKit NSView.cacheDisplay",
+        var metadata:Record = ["name":key,"renderer":"AppKit NSView.cacheDisplay",
+            "config":["locale":lang,"appearance":theme,"scenario":name,"captureStarted":false],
+            "contentSize":[host.bounds.width,host.bounds.height],
             "selected":selection.count,"selectedAfter":store.groupSelection.count,
             "title":EditorGroupInspector.title(for:selection,timeline:data.timeline),
             "size":[host.bounds.width,host.bounds.height],"accessibility":accessible(host,panel)]
+        if #available(macOS 15.0,*), let dir=ProcessInfo.processInfo.environment["CONTROL_PRINT_DIR"] {
+            metadata["textInventory"]=try await LayoutProbe().textInventory(view,panel,dark,png,
+                URL(fileURLWithPath:dir,isDirectory:true),key)
+        }
         let bytes = try JSONSerialization.data(withJSONObject:metadata,options:[.sortedKeys])
         try bytes.write(to:path.appendingPathExtension("json"),options:.atomic)
         try png.write(to:path.appendingPathExtension("png"),options:.atomic)
