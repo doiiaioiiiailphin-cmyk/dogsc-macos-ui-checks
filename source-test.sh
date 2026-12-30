@@ -13,6 +13,12 @@ done
 xcodebuild -version
 xcrun swift --version
 case "$CASE" in
+  corners)
+    grep -Fq 'RoundedRectangle(cornerRadius: 8, style: .continuous)' "$src/Sources/DogSCApp/Editor/Inspector/EditorLensTexturePicker.swift"
+    xcrun swiftc -swift-version 5 capture/Corners.swift -o "$RUNNER_TEMP/corners"
+    "$RUNNER_TEMP/corners" "$out/corners.json"
+    test -s "$out/corners.json"
+    ;;
   scene|optics)
     obj="$RUNNER_TEMP/calibration"
     mkdir "$obj" "$out/$CASE"
