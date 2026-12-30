@@ -97,8 +97,9 @@ func rgbComponents(_ v: Any) -> [Double]? {
     return c.map {Double($0)}
 }
 func textStyle(_ node: Node) -> Map {
-    guard ["AXStaticText","AXHeading","AXTextField","AXTextArea"].contains(node.role),
-          (ax(node.element,"AXNumberOfCharacters") as? NSNumber)?.intValue ?? 0 > 0 else {return [:]}
+    guard ["AXStaticText","AXHeading","AXTextField","AXTextArea","AXButton","AXCheckBox"].contains(node.role)
+        else {return [:]}
+    if let count=ax(node.element,"AXNumberOfCharacters") as? NSNumber,count.intValue==0 {return [:]}
     var interval=CFRange(location:0,length:1)
     guard let span=AXValueCreate(.cfRange, &interval) else {return [:]}
     var answer:CFTypeRef?
@@ -114,6 +115,9 @@ func textStyle(_ node: Node) -> Map {
                 if let n=val as? NSNumber, n.doubleValue.isFinite {fields[k]=n}
             }
             if !fields.isEmpty {data["font"]=fields}
+        } else if let f=value as? NSFont {
+            data["font"]=["name":f.fontName,"points":f.pointSize,"ascender":f.ascender,
+                "descender":f.descender,"xHeight":f.xHeight,"capHeight":f.capHeight]
         } else if ["AXForegroundColor","AXBackgroundColor"].contains(key.rawValue),
                   let c=rgbComponents(value) {data[key.rawValue]=c}
     }

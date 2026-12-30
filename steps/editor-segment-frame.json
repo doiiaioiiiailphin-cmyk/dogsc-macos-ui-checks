@@ -1,0 +1,23 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"label":"片段 1","wait":750,"shot":"selected"},
+  {"label":"画布","method":"click","wait":730,"shot":"clip-canvas"},
+  {"id":"editor.scene.scope","method":"click","wait":760,"shot":"scope"},
+  {"key":"esc","wait":600},
+  {"id":"editor.settings.layout","method":"click","wait":790,"shot":"clip-layout"},
+  {"id":"editor.settings.layout","method":"click","wait":620},
+  {"id":"editor.settings.screenEffects","method":"click","wait":1450,"shot":"clip-effects"},
+  {"label":"片段 2","wait":950,"shot":"next-effects"},
+  {"id":"editor.settings.back","method":"click","wait":880,"shot":"next-return"},
+  {"id":"editor.timeline.freeze","method":"click","wait":3200,"shot":"freeze-auto"},
+  {"label":"片段 1","wait":840,"shot":"freeze-selected"},
+  {"label":"画布","method":"click","wait":740,"shot":"freeze-canvas"},
+  {"label":"套用画面样式","method":"click","wait":870,"shot":"freeze-framed"},
+  {"id":"editor.settings.layout","method":"click","wait":740,"shot":"freeze-layout"},
+  {"label":"全屏","method":"click","wait":830,"shot":"freeze-full"},
+  {"label":"片段","method":"click","wait":740,"shot":"freeze-clip"},
+  {"id":"editor.timeline.add","method":"click","wait":770},
+  {"label":"在播放头插入黑场","window":"editor.popover","method":"click","wait":2200,"shot":"black-selected"},
+  {"label":"画布","method":"click","wait":820,"shot":"black-canvas"},
+  {"label":"套用画面样式","method":"click","wait":920,"shot":"black-framed"}
+]
