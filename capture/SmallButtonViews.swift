@@ -1,0 +1,112 @@
+// Render blank small controls using public SDKs in this temporary window.
+// No input events, project files, external windows, or preference changes.
+import AppKit
+import SwiftUI
+
+@MainActor private final class Measurement {
+    var size = CGSize.zero
+}
+
+private struct SmallButton: View {
+    let width: CGFloat
+    let dark: Bool
+    let enabled: Bool
+    let sample: Measurement
+
+    var body: some View {
+        Button {} label: {
+            Color.clear.frame(width: width, height: 15)
+        }
+        .controlSize(.small)
+        .disabled(!enabled)
+        .fixedSize()
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { sample.size = $0 }
+        .frame(width: 200, height: 48)
+        .environment(\.colorScheme, dark ? .dark : .light)
+    }
+}
+
+@main @MainActor private struct SmallButtonViews {
+    private static func button(in view: NSView) -> NSButton? {
+        if let result = view as? NSButton { return result }
+        for child in view.subviews {
+            if let result = button(in: child) { return result }
+        }
+        return nil
+    }
+
+    private static func png(_ view: NSView, _ scale: Int, _ file: URL) throws {
+        let rect = view.bounds
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(rect.width) * scale,
+                pixelsHigh: Int(rect.height) * scale, bitsPerSample: 8, samplesPerPixel: 4,
+                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                bytesPerRow: 0, bitsPerPixel: 0) else { throw CocoaError(.fileWriteUnknown) }
+        rep.size = rect.size
+        view.cacheDisplay(in: rect, to: rep)
+        guard let data = rep.representation(using: .png, properties: [:]) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        try data.write(to: file, options: .withoutOverwriting)
+    }
+
+    static func main() throws {
+        let folder = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+        _ = NSApplication.shared
+        NSApp.setActivationPolicy(.regular)
+        NSApp.finishLaunching()
+        let frame = NSRect(x: 0, y: 0, width: 200, height: 48)
+        let window = NSWindow(contentRect: frame, styleMask: .titled, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.hasShadow = false
+        window.isRestorable = false
+        window.animationBehavior = .none
+        window.colorSpace = .sRGB
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: false)
+        defer { window.close() }
+        var rows = [[String: Any]]()
+        for dark in [false, true] {
+            let scheme = dark ? "dark" : "light"
+            window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            for enabled in [true, false] {
+                for width in [48, 46, 50, 80] {
+                    let sample = Measurement()
+                    let view = NSHostingView(rootView: SmallButton(width: CGFloat(width),
+                        dark: dark, enabled: enabled, sample: sample))
+                    view.frame = frame
+                    window.contentView = view
+                    window.setContentSize(frame.size)
+                    window.makeFirstResponder(nil)
+                    view.layoutSubtreeIfNeeded()
+                    window.displayIfNeeded()
+                    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.14))
+                    let control = button(in: view)
+                    for pressed in [false, true] {
+                        if pressed && (!enabled || control == nil) { continue }
+                        if let control {
+                            control.cell?.isHighlighted = pressed
+                            control.needsDisplay = true
+                        }
+                        view.needsDisplay = true
+                        window.displayIfNeeded()
+                        let state = enabled ? (pressed ? "press" : "idle") : "disabled"
+                        let stem = "small-\(scheme)-\(width)-\(state)"
+                        for scale in [1, 2] {
+                            let name = "\(stem)-\(scale)x.png"
+                            try png(view, scale, folder.appendingPathComponent(name))
+                            rows.append(["file": name, "scale": scale, "state": state, "theme": scheme,
+                                "size": [sample.size.width, sample.size.height], "labelWidth": width,
+                                "active": window.isKeyWindow, "highlighted": control?.cell?.isHighlighted ?? false])
+                        }
+                    }
+                }
+            }
+        }
+        let data = try JSONSerialization.data(withJSONObject: rows, options: [.sortedKeys, .prettyPrinted])
+        try data.write(to: folder.appendingPathComponent("buttons.json"), options: .withoutOverwriting)
+        print("Small button samples: \(rows.count)")
+    }
+}
+

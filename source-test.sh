@@ -13,6 +13,10 @@ done
 xcodebuild -version
 xcrun swift --version
 case "$CASE" in
+  widgets)
+    bash capture/attribute-checkbox.sh "$src" "$out/checkbox"
+    bash capture/small-button.sh "$src" "$out/small"
+    ;;
   sampling)
     mkdir "$out/sampling"
     xcrun swiftc -swift-version 5 capture/Sampling.swift -o "$RUNNER_TEMP/sampling"
