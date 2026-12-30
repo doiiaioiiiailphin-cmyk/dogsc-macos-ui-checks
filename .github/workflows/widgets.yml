@@ -18,6 +18,7 @@ jobs:
           bash capture/attribute-checkbox.sh . "$RUNNER_TEMP/evidence/checkbox"
           bash capture/small-button.sh . "$RUNNER_TEMP/evidence/small"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
         with:
           name: dogsc-native
           path: ${{ runner.temp }}/evidence/

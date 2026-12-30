@@ -46,7 +46,7 @@ private struct SmallButton: View {
                 Text(verbatim: String(repeating: "0", count: count))
                     .font(.system(size: 10.5, weight: .medium, design: .monospaced))
                     .fixedSize()
-                    .onGeometryChange(for: CGSize.self) { $0.size.width } action: { sample.longDigits[String(count)] = $0 }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { sample.longDigits[String(count)] = $0 }
                     .hidden()
             }
         }
