@@ -262,46 +262,70 @@ func fixtureGesture(_ step:Map) -> String {
     let from = CGPoint(x:frame.minX + CGFloat(points[0]), y:frame.minY + CGFloat(points[1]))
     let to = dragging ? CGPoint(x:frame.minX + CGFloat(points[2]), y:frame.minY + CGFloat(points[3])) : from
     guard frame.contains(from),frame.contains(to) else { return "gesture-outside-window" }
-    var flags = CGEventFlags()
+    // A same-title secondary panel, a replacement application instance or a
+    // window resized between steps must never inherit an active gesture.
+    let boxes = ownedWindows().filter {
+        $0["box"] as? [Int] == coords(frame) && $0["name"] as? String == title &&
+        ($0["level"] as? NSNumber)?.intValue == 0
+    }
+    guard boxes.count == 1, let id = boxes[0]["id"] as? NSNumber,
+          id.intValue > 0, dog.processIdentifier == pid,
+          dog.bundleIdentifier == "cn.laogou.dogsc",
+          dog.executableURL?.lastPathComponent == "DogSC" else { return "gesture-no-unique-window" }
+    var flags = NSEvent.ModifierFlags()
     guard let modifiers = (step["flags"] ?? [String]()) as? [String] else { return "gesture-flags" }
     for modifier in modifiers {
         switch modifier {
-        case "option": flags.insert(.maskAlternate)
-        case "shift": flags.insert(.maskShift)
-        case "command": flags.insert(.maskCommand)
+        case "option": flags.insert(.option)
+        case "shift": flags.insert(.shift)
+        case "command": flags.insert(.command)
         default:return "gesture-flags"
         }
     }
     func live(_ p:CGPoint) -> Bool {
+        var currentOwner:pid_t = 0
         guard dog.isActive, !dog.isTerminated, frame.contains(p),
+              AXUIElementGetPid(win,&currentOwner) == .success, currentOwner == pid,
               box(win) == frame, ax(win,"AXIdentifier") as? String == ident,
               ax(win,"AXTitle") as? String == title, hit(p) else { return false }
-        // Refuse another window of this application over the gesture.
         let front = ownedWindows().first { row in
             guard let b = row["box"] as? [Int], b.count == 4 else { return false }
             return CGRect(x:b[0],y:b[1],width:b[2],height:b[3]).contains(p)
         }
-        return front?["box"] as? [Int] == coords(frame)
+        return front?["box"] as? [Int] == coords(frame) && front?["name"] as? String == title &&
+            (front?["id"] as? NSNumber)?.intValue == id.intValue
     }
-    let src = CGEventSource(stateID:.hidSystemState)
-    func pointer(_ kind:CGEventType, _ p:CGPoint) -> CGEvent? {
-        let e = CGEvent(mouseEventSource:src,mouseType:kind,mouseCursorPosition:p,mouseButton:.left)
-        e?.flags = flags
-        if kind != .mouseMoved { e?.setIntegerValueField(.mouseEventClickState,value:1) }
-        return e
+    // PID-only delivery skips the WindowServer's normal device routing.
+    // Carry both local AppKit and global Quartz coordinates and window IDs.
+    func pointer(_ kind:NSEvent.EventType, _ p:CGPoint, _ prev:CGPoint? = nil) -> CGEvent? {
+        let local = NSPoint(x:p.x-frame.minX,y:frame.maxY-p.y)
+        let held = kind == .leftMouseDown || kind == .leftMouseDragged
+        guard let native = NSEvent.mouseEvent(with:kind,location:local,modifierFlags:flags,
+                timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:id.intValue,
+                context:nil,eventNumber:1,clickCount:kind == .mouseMoved ? 0 : 1,
+                pressure:held ? 1 : 0),native.windowNumber == id.intValue,
+              let event = native.cgEvent else { return nil }
+        event.location = p
+        event.setIntegerValueField(.mouseEventWindowUnderMousePointer,value:id.int64Value)
+        event.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent,value:id.int64Value)
+        if let prev {
+            event.setIntegerValueField(.mouseEventDeltaX,value:Int64((p.x-prev.x).rounded()))
+            event.setIntegerValueField(.mouseEventDeltaY,value:Int64((p.y-prev.y).rounded()))
+        }
+        return event
     }
     guard live(from),live(to),let moved = pointer(.mouseMoved,from),
-          let down = pointer(.leftMouseDown,from),let up = pointer(.leftMouseUp,from)
-    else { return "gesture-unavailable" }
+          let release = pointer(.leftMouseUp,from) else { return "gesture-unavailable" }
     moved.postToPid(pid)
     pause(80)
-    guard live(from) else { return "gesture-lost-before-down" }
+    guard live(from),let down = pointer(.leftMouseDown,from) else { return "gesture-lost-before-down" }
     var last = from
     down.postToPid(pid)
     defer {
-        // Release on the original PID even when the window moves or closes.
-        // If the process exits, no global pointer state was changed.
+        // Release only inside the original process and target window, even
+        // on interrupted tracking. No desktop pointer state was altered.
         if !dog.isTerminated {
+            let up = pointer(.leftMouseUp,last) ?? release
             up.location = last
             up.postToPid(pid)
             pause(70)
@@ -312,14 +336,17 @@ func fixtureGesture(_ step:Map) -> String {
         for index in 1...12 {
             let t = CGFloat(index) / 12
             let current = CGPoint(x:from.x + (to.x-from.x)*t,y:from.y + (to.y-from.y)*t)
-            guard live(current),let drag = pointer(.leftMouseDragged,current)
+            guard live(current),let drag = pointer(.leftMouseDragged,current,last)
             else { return "gesture-window-changed" }
             drag.postToPid(pid)
             last = current
             pause(34)
         }
+        pause(45)
     }
-    return "ok"
+    // Posting an event does not demonstrate that AppKit accepted it.
+    // Downstream checks must confirm AX or screenshot state independently.
+    return "gesture-sent-unverified"
 }
 func perform(_ s:Map) -> String {
     if dog.isTerminated { return "terminated" }

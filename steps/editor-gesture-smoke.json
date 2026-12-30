@@ -1,0 +1,10 @@
+[
+  {"label":"跳过引导","wait":870,"shot":"base"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[240,811],"flags":[],"wait":740,"shot":"single"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[760,811],"flags":["command"],"wait":740,"shot":"multi"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[715,958],"flags":[],"wait":740,"shot":"seek"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[503,958],"flags":["option"],"wait":740,"shot":"alternate"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[1904,958,1009,958],"flags":[],"wait":740,"shot":"resize"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[321,958,680,958],"flags":[],"wait":740,"shot":"pan"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[523,958,1170,958],"flags":["option"],"wait":740,"shot":"scrub"}
+]
