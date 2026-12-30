@@ -36,10 +36,27 @@ for (index,gain) in gains.enumerated() {
         let sx:CGFloat=(mirror ? -1:1)/gain,sy=1/gain
         let tx=target.midX+0.173-sx*319.47,ty=target.midY-0.417-sy*240.26
         let transform=CGAffineTransform(a:sx,b:0,c:0,d:sy,tx:tx,ty:ty)
-        let frame=source.clampedToExtent().transformed(by:transform)
+        let plane=source.clampedToExtent().transformed(by:transform)
+        let frame=plane.applyingFilter("CIBlendWithMask",parameters:[
+            kCIInputMaskImageKey:CIImage(color:.white).cropped(to:target),
+            kCIInputBackgroundImageKey:CIImage(color:.clear).cropped(to:target)])
         try save(frame,name,target)
         rows.append(["name":name,"scale":gain,"matrix":[sx,sy,tx,ty]])
     }
+}
+for (index,gain) in [CGFloat(2.11),2.15,2.16,2.18,2.2,2.21,2.22,2.2222,2.2223,2.23,2.24,2.249,2.25,
+                     2.251,2.26,2.27,2.28,2.3,2.32,2.34,2.35,2.36,2.37,2.38,2.39,4.41,4.44,4.45,4.48,
+                     4.499,4.5,4.501,4.55,4.62,4.75,4.8,4.95,5.0,5.15].enumerated() {
+    let name="measure-\(index)"
+    let sx:CGFloat=1/gain,sy=sx
+    let tx=target.midX+0.173-sx*319.47,ty=target.midY-0.417-sy*240.26
+    let matrix=CGAffineTransform(a:sx,b:0,c:0,d:sy,tx:tx,ty:ty)
+    let placed=source.clampedToExtent().transformed(by:matrix)
+    let frame=placed.applyingFilter("CIBlendWithMask",parameters:[
+        kCIInputMaskImageKey:CIImage(color:.white).cropped(to:target),
+        kCIInputBackgroundImageKey:CIImage(color:.clear).cropped(to:target)])
+    try save(frame,name,target)
+    rows.append(["name":name,"scale":gain,"matrix":[sx,sy,tx,ty]])
 }
 let edgeBounds=CGRect(x:0,y:0,width:640,height:64)
 let white=CIImage(color:.white).cropped(to:CGRect(x:320,y:-320,width:640,height:704))
