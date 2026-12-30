@@ -120,6 +120,9 @@ case "$CASE" in
       test -f "tests/$CASE.swift"
       mkdir -p "$pkg/Tests/DogSCAppTests" "$out/$CASE"
       cp "tests/$CASE.swift" "$pkg/Tests/DogSCAppTests/"
+      if [[ "$CASE" == SettingsViews ]]; then
+        python3 capture/appearance.py "$src" "$pkg/Tests/DogSCAppTests/SettingsViews.swift"
+      fi
       if [[ "$CASE" == MotionViews ]]; then
         original="$src/Sources/DogSCApp/Capture/CaptureAreaSelectionMotion.swift"
         {
