@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 // Resolve public SwiftUI text anchors in a second host. Each measured line is
-// printed in an isolated row in runner scratch space for font inspection. No
-// glyph, PDF file, rasterized text or font file leaves that temporary directory.
+// printed in an isolated row in runner scratch space for font inspection.
+// Public test images contain complete UI labels. No PDF or font is exported.
 @available(macOS 15.0, *)
 private struct MeasuredLine: @unchecked Sendable {
     let origin:CGPoint
@@ -143,6 +143,24 @@ struct LayoutProbe {
                 renderer.render(rasterizationScale:1) {_,draw in draw(ctx)}
                 ctx.endPDFPage()
                 ctx.closePDF()
+                let env = ProcessInfo.processInfo.environment
+                if env["GITHUB_ACTIONS"] == "true", let root = env["DOGSC_UI_OUT"],
+                   ["ControlViews", "GroupViews", "SingleViews", "AssistantViews",
+                    "LibraryViews", "RecorderViews", "RecorderPickers"].contains(env["CASE"] ?? ""),
+                   !name.contains("/"), !name.contains("..") {
+                    let folder=URL(fileURLWithPath:root,isDirectory:true)
+                        .appendingPathComponent("label-sheets",isDirectory:true)
+                    try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+                    for scale in [1,2] {
+                        renderer.scale=CGFloat(scale)
+                        guard let image=renderer.cgImage, image.width==1024*scale,
+                              image.height==rows.count*48*scale,
+                              let png=NSBitmapImageRep(cgImage:image).representation(using:.png,properties:[:])
+                            else { continue }
+                        let url=folder.appendingPathComponent(name+"-"+String(scale)+"x.png")
+                        try png.write(to:url,options:.withoutOverwriting)
+                    }
+                }
             }
         }
         return ["observedSamePNG":same,"lines":lines]
