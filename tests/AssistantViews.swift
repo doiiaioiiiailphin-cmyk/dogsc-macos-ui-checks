@@ -62,7 +62,15 @@ final class AssistantViews: XCTestCase {
             }
         }
         visit(root, depth:0)
-        try JSONSerialization.data(withJSONObject:items, options:[.prettyPrinted,.sortedKeys])
+        var meta:[String:Any] = ["accessibility":items, "theme":dark ? "dark":"light",
+                                "locale":AppLocalization.shared.locale.identifier,
+                                "size":[size.width,size.height]]
+        if #available(macOS 15.0,*), let scratchPath=ProcessInfo.processInfo.environment["CONTROL_PRINT_DIR"],
+           scratchPath.hasPrefix("/") {
+            let scratch=URL(fileURLWithPath:scratchPath,isDirectory:true)
+            meta["textInventory"] = try await LayoutProbe().textInventory(view,window,dark,png,scratch,name)
+        }
+        try JSONSerialization.data(withJSONObject:meta, options:[.prettyPrinted,.sortedKeys])
             .write(to:folder.appendingPathComponent(name + ".json"), options:.withoutOverwriting)
     }
 
@@ -121,7 +129,10 @@ final class AssistantViews: XCTestCase {
             for dark in [false,true] {
                 app.appearance = NSAppearance(named:dark ? .darkAqua : .aqua)
                 let tag = (language == .english ? "en" : "zh") + (dark ? "-dark" : "-light")
-                for size in [CGSize(width:316,height:596), CGSize(width:250,height:420), CGSize(width:450,height:740)] {
+                let sizes = [CGSize(width:316,height:596), CGSize(width:250,height:420),
+                    CGSize(width:450,height:740), CGSize(width:270,height:680), CGSize(width:300,height:680),
+                    CGSize(width:340,height:680), CGSize(width:380,height:680)]
+                for size in sizes {
                     try await sample(EditorAIInspector(), name:tag + "-empty-" + String(Int(size.width)),
                                      size:size, dark:dark, into:output)
                 }
@@ -129,6 +140,10 @@ final class AssistantViews: XCTestCase {
                 let initial = AssistantStartingPoints(context:context, send:{ _,_ in XCTFail("Unexpected action") })
                 try await sample(initial, name:tag + "-suggestions", size:CGSize(width:316,height:450),
                                  dark:dark, into:output)
+                for width in [250,270,300,350,400] {
+                    try await sample(initial, name:tag + "-suggestions-" + String(width),
+                        size:CGSize(width:CGFloat(width),height:570), dark:dark, into:output)
+                }
                 XCTAssertTrue(chat.messages.isEmpty)
                 XCTAssertFalse(chat.isRunning)
             }
