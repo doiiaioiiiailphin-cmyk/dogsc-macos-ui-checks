@@ -1,0 +1,28 @@
+[
+  {"label":"跳过引导","wait":900},
+  {"window":"cn.laogou.dogsc.editor-window","right":[804,869],"wait":650,"shot":"primary"},
+  {"label":"复制到画面叠加","wait":1450,"shot":"copy"},
+  {"window":"cn.laogou.dogsc.editor-window","right":[672,768],"wait":650,"shot":"video"},
+  {"label":"片段速度","method":"move","wait":1170,"shot":"rate"},
+  {"key":"esc","wait":390},
+  {"key":"esc","wait":540},
+  {"key":"cmd+z","wait":800,"shot":"restore"},
+  {"id":"editor.library.标题","wait":850},
+  {"label":"添加标题 醒目","wait":780},
+  {"label":"添加标题 疏排","wait":880,"shot":"titles"},
+  {"window":"cn.laogou.dogsc.editor-window","right":[407,730],"wait":700,"shot":"title"},
+  {"label":"置于底层","wait":940,"shot":"behind"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[91,730],"wait":780,"shot":"layer"},
+  {"key":"esc","wait":510},
+  {"window":"cn.laogou.dogsc.editor-window","right":[43,730],"wait":880,"shot":"clear-layer"},
+  {"key":"esc","wait":480},
+  {"id":"editor.library.声音","wait":1050},
+  {"window":"cn.laogou.dogsc.editor-window","click":[344,363],"wait":860,"shot":"added"},
+  {"window":"cn.laogou.dogsc.editor-window","right":[298,922],"wait":700,"shot":"audio"},
+  {"key":"esc","wait":530},
+  {"window":"cn.laogou.dogsc.editor-window","click":[91,924],"wait":720,"shot":"sound"},
+  {"key":"esc","wait":530},
+  {"window":"cn.laogou.dogsc.editor-window","right":[43,926],"wait":710,"shot":"clear-sound"},
+  {"key":"esc","wait":530}
+]
+
