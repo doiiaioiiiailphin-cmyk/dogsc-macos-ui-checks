@@ -95,6 +95,35 @@ final class RecorderViews: XCTestCase {
                 let suffix = screenReady ? "-ready" : ""
                 try await popover(owner.window, menu, "menu-" + name + "-" + menu + suffix, model, folder)
             }
+            if mode == .window && !screenReady {
+                // Exercise the retained selection after a cancelled lead-in.
+                // Only an in-memory setup target is materialized. No picker,
+                // real window discovery, process query, or recording is run.
+                let original = model.configuration
+                defer { setup.replaceConfiguration(original) }
+                for (tag, enabled, appOnly) in [
+                    ("empty-muted", false, false),
+                    ("confirmed-all", true, false),
+                    ("confirmed-app", true, true),
+                    ("confirmed-muted", false, true)
+                ] {
+                    var config = original
+                    if tag != "empty-muted" {
+                        let target = CaptureSelectionTarget.window(
+                            id: 42, name: "Sample",
+                            applicationBundleIdentifier: "org.example.synthetic",
+                            applicationName: "Sample App"
+                        )
+                        config = target.materializing(in: original)
+                    }
+                    config.recordsSystemAudio = enabled
+                    config.systemAudioScope = appOnly ? .selectedApplication : .all
+                    setup.replaceConfiguration(config)
+                    try await settle(330)
+                    try await popover(owner.window, "system-audio",
+                                      "menu-window-system-audio-" + tag, model, folder)
+                }
+            }
         }
         // This is only a second in-memory readiness value. Neither model
         // asks TCC for permission, opens a device or enters a real take.
