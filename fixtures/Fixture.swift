@@ -214,13 +214,17 @@ private enum Fixture {
         let encoder = JSONEncoder()
         let decoder = JSONDecoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        // Fixed RecorderCore enum cases only. No event monitors or input devices.
+        let fixtureKeys = ProcessInfo.processInfo.environment["DOGSC_KEYS_FIXTURE"] == "1"
+        let activities: [Int:KeyboardActivity] = fixtureKeys
+            ? [30:.typing,45:.typing,54:.typing,150:.copy,246:.typing,267:.typing,396:.undo,486:.save] : [:]
         var pointerData = Data()
         for frame in 0..<(seconds * 60) {
             let t = Double(frame) / 60
             let phase = 2 * Double.pi * t / Double(seconds)
             let point = NormalizedPoint(x: 0.50 - 0.26 * cos(phase), y: 0.48 + 0.13 * sin(phase * 2))
             let kind: PointerEventKind = (frame == 78 || frame == 337) ? .leftClick : .move
-            let record = PointerEventRecord(time: t, location: point, kind: kind)
+            let record = PointerEventRecord(time: t, location: point, kind: kind, keyboardActivity: activities[frame])
             pointerData.append(try encoder.encode(record))
             pointerData.append(10)
         }
@@ -275,6 +279,7 @@ private enum Fixture {
                                         camera: camera,
                                         pointerEvents: ProjectMediaReference(relativePath: pointerPath))
         )
+        if fixtureKeys { project.timeline.showsKeyboardHints = true }
         if ProcessInfo.processInfo.environment["DOGSC_LEGACY_FIXTURE"] == "1" {
             project.openingSequence = OpeningSequence(isEnabled: true, preset: .light3D, duration: 1.5)
         }

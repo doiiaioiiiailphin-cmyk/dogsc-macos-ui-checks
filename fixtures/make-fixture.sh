@@ -35,6 +35,8 @@ elif [[ "${SCENE:-}" == editor-opening-legacy ]]; then
     DOGSC_STICKER_FIXTURE=1 DOGSC_CAMERA_FIXTURE=1 DOGSC_LEGACY_FIXTURE=1 "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
 elif [[ "${SCENE:-}" == editor-video-layout ]]; then
     DOGSC_CAMERA_FIXTURE=1 DOGSC_VIDEO_FIXTURE=1 "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
+elif [[ "${SCENE:-}" == editor-keys ]]; then
+    DOGSC_KEYS_FIXTURE=1 "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
 elif [[ "${SCENE:-}" == editor-camera-layout || "${SCENE:-}" == editor-camera-more ]]; then
     DOGSC_CAMERA_FIXTURE=1 "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
 else

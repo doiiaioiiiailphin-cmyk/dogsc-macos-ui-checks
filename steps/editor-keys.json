@@ -1,0 +1,17 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"id":"editor.programme.keyboard","method":"click","wait":950,"shot":"expanded"},
+  {"label":"正在输入 · 00:00.50","method":"click","wait":900,"shot":"first"},
+  {"label":"正在输入 · 00:00.50","method":"double","wait":750,"shot":"manage"},
+  {"label":"下一处按键","method":"click","wait":850,"shot":"next"},
+  {"label":"上一处按键","method":"click","wait":800,"shot":"previous"},
+  {"key":"esc","wait":570},
+  {"id":"editor.keyboard.clip.visibility","method":"click","wait":850,"shot":"hidden"},
+  {"id":"editor.keyboard.clip.mute","method":"click","wait":850,"shot":"muted"},
+  {"label":"正在输入 · 00:00.50","method":"right","wait":690,"shot":"context"},
+  {"key":"esc","wait":550},
+  {"id":"editor.timeline.split","method":"click","wait":900,"shot":"split"},
+  {"id":"editor.keyboard.clip.remove","method":"click","wait":850,"shot":"removed"},
+  {"id":"editor.timeline.undo","method":"click","wait":800,"shot":"undo"},
+  {"id":"editor.keyboard.track","method":"click","wait":820,"shot":"folded"}
+]
