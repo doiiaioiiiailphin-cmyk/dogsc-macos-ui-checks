@@ -1,0 +1,19 @@
+[
+  {"label":"跳过引导","wait":850},
+  {"window":"cn.laogou.dogsc.editor-window","right":[804,869],"wait":700,"shot":"primary"},
+  {"window":"cn.laogou.dogsc.editor-window","move":[952,795],"wait":1120,"shot":"speed"},
+  {"key":"esc","wait":440},
+  {"key":"esc","wait":580},
+  {"window":"cn.laogou.dogsc.editor-window","right":[48,810],"wait":730,"shot":"subtitle-track"},
+  {"key":"esc","wait":530},
+  {"window":"cn.laogou.dogsc.editor-window","click":[709,776],"wait":840},
+  {"id":"editor.settings.motion","method":"click","wait":930},
+  {"label":"缓推","method":"click","wait":910,"shot":"push"},
+  {"window":"cn.laogou.dogsc.editor-window","right":[842,924],"wait":720,"shot":"zoom"},
+  {"key":"esc","wait":520},
+  {"id":"editor.settings.back","method":"click","wait":800},
+  {"id":"editor.settings.screenEffects","method":"click","wait":1290},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1759,123],"wait":890,"shot":"range"},
+  {"window":"cn.laogou.dogsc.editor-window","right":[730,924],"wait":790,"shot":"screen-effect"},
+  {"key":"esc","wait":520}
+]
