@@ -58,16 +58,45 @@ final class AssistantHistoryViews: XCTestCase {
         return nodes
     }
 
-    @MainActor private func press(_ title: String, in nodes: [[String:Any]],
+    @MainActor private func press(_ title: String, sample: String, rep: NSBitmapImageRep,
                                   host: NSView, panel: NSPanel) -> Bool {
         let allowed = ["操作记录","对照了原片画面","查看详情","展开全文"].map { appLocalized($0) }
-        guard panel.contentView === host, host.window === panel, allowed.contains(title) else { return false }
-        guard let node = nodes.first(where: { item in
-            guard item["role"] as? String == "AXButton", let text = item["label"] as? String else { return false }
-            return text == title || text.hasPrefix(title + ",") || text.hasPrefix(title + " ")
-        }), let box = node["box"] as? [CGFloat], box.count == 4, box[2] >= 12, box[3] >= 8 else { return false }
+        guard panel.contentView === host, host.window === panel, allowed.contains(title),
+              host.bounds.size == CGSize(width:316,height:870),
+              rep.pixelsWide==316, rep.pixelsHigh==870 else { return false }
+        // These coordinates are from this exact test's original 316×870 captures (52703722818).
+        // Check the test PNG for the expected coloured element and resolve its row order.
+        func vivid(_ x: Int,_ y:Int) -> Bool {
+            guard let c = rep.colorAt(x:x,y:y)?.usingColorSpace(.sRGB) else { return false }
+            let components = [c.redComponent,c.greenComponent,c.blueComponent]
+            return (components.max() ?? 0) - (components.min() ?? 0) > 0.29
+        }
+        let pointInImage: CGPoint
+        if sample.hasSuffix("-messages-0"),title==allowed[3] {
+            guard vivid(114,61) || vivid(114,869-61) else { return false }
+            pointInImage = CGPoint(x:245,y:302)
+        } else if sample.hasSuffix("-error-0"),title==allowed[2] {
+            let x = sample.hasPrefix("en-") ? 238:150
+            guard (vivid(32,172) || vivid(32,869-172)),
+                  !vivid(x,180), !vivid(x,869-180) else { return false }
+            pointInImage = CGPoint(x:CGFloat(x),y:172)
+        } else if sample.hasSuffix("-history-0"),title==allowed[0] {
+            guard vivid(32,218) || vivid(32,869-218) else { return false }
+            pointInImage = CGPoint(x:111,y:113)
+        } else if sample.hasSuffix("-history-1"),title==allowed[1] {
+            // The review group is below the first gradient. Skip if the first press did not open it,
+            // or the candidate row overlaps any thumbnail instead of the group disclosure.
+            let y = 276
+            guard vivid(57,201) || vivid(57,869-201) else { return false }
+            for x in stride(from:48,through:286,by:6) {
+                guard !vivid(x,y), !vivid(x,869-y) else { return false }
+            }
+            pointInImage = CGPoint(x:281,y:CGFloat(y))
+        } else {
+            return false
+        }
         let bounds = host.convert(host.bounds, to:nil)
-        let point = CGPoint(x:bounds.minX+box[0]+box[2]/2, y:bounds.maxY-box[1]-box[3]/2)
+        let point = CGPoint(x:bounds.minX+pointInImage.x, y:bounds.maxY-pointInImage.y)
         guard bounds.contains(point) else { return false }
         for type in [NSEvent.EventType.leftMouseDown,.leftMouseUp] {
             guard let event = NSEvent.mouseEvent(with:type,location:point,modifierFlags:[],
@@ -104,10 +133,22 @@ final class AssistantHistoryViews: XCTestCase {
             let stem = name+"-"+String(index)
             try bytes.write(to:output.appendingPathComponent(stem+".png"),options:.withoutOverwriting)
             let nodes = inspect(host,panel)
+            var meta: [String:Any] = ["size":[size.width,size.height],"accessibility":nodes,
+                                      "requested":index<actions.count]
+            if #available(macOS 15.0,*),index==0,
+               let dest = ProcessInfo.processInfo.environment["CONTROL_PRINT_DIR"], dest.hasPrefix("/") {
+                let scratch = URL(fileURLWithPath:dest,isDirectory:true)
+                let probe = NSPanel(contentRect:NSRect(origin:CGPoint(x:480,y:80),size:size),
+                                    styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
+                probe.isReleasedWhenClosed = false
+                probe.ignoresMouseEvents = true
+                probe.orderFrontRegardless()
+                defer { probe.orderOut(nil); probe.close() }
+                meta["textInventory"] = try await LayoutProbe().textInventory(view,probe,dark,bytes,scratch,stem)
+            }
             let acted = index < actions.count &&
-                press(appLocalized(actions[index]),in:nodes,host:host,panel:panel)
-            let meta: [String:Any] = ["size":[size.width,size.height],"accessibility":nodes,
-                                      "requested":index<actions.count,"pressed":acted]
+                press(appLocalized(actions[index]),sample:stem,rep:rep,host:host,panel:panel)
+            meta["pressed"] = acted
             try JSONSerialization.data(withJSONObject:meta,options:[.prettyPrinted,.sortedKeys])
                 .write(to:output.appendingPathComponent(stem+".json"),options:.withoutOverwriting)
             if !acted { break }

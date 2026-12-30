@@ -146,7 +146,7 @@ struct LayoutProbe {
                 let env = ProcessInfo.processInfo.environment
                 if env["GITHUB_ACTIONS"] == "true", let root = env["DOGSC_UI_OUT"],
                    ["ControlViews", "GroupViews", "SingleViews", "AssistantViews",
-                    "LibraryViews", "RecorderViews", "RecorderPickers"].contains(env["CASE"] ?? ""),
+                    "AssistantHistoryViews", "LibraryViews", "RecorderViews", "RecorderPickers"].contains(env["CASE"] ?? ""),
                    !name.contains("/"), !name.contains("..") {
                     let folder=URL(fileURLWithPath:root,isDirectory:true)
                         .appendingPathComponent("label-sheets",isDirectory:true)

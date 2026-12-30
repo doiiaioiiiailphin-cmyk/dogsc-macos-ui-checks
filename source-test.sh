@@ -150,7 +150,7 @@ case "$CASE" in
       fi
       export DOGSC_UI_OUT="$out/$CASE"
       export DOGSC_TEST_APPEARANCE="$THEME"
-      if [[ "$CASE" == ControlViews || "$CASE" == GroupViews || "$CASE" == SingleViews || "$CASE" == LibraryViews || "$CASE" == RecorderViews || "$CASE" == RecorderPickers || "$CASE" == RecorderCardViews || "$CASE" == AssistantViews || $CASE == AgentTimelineViews ]]; then
+      if [[ "$CASE" == ControlViews || "$CASE" == GroupViews || "$CASE" == SingleViews || "$CASE" == LibraryViews || "$CASE" == RecorderViews || "$CASE" == RecorderPickers || "$CASE" == RecorderCardViews || "$CASE" == AssistantViews || $CASE == AgentTimelineViews || $CASE == AssistantHistoryViews ]]; then
         cp tests/LayoutProbe.swift "$pkg/Tests/DogSCAppTests/"
         export CONTROL_PRINT_DIR="$RUNNER_TEMP/print-scratch"
         mkdir -p "$CONTROL_PRINT_DIR"
