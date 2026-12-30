@@ -1,0 +1,111 @@
+[
+  {
+    "label": "跳过引导",
+    "wait": 1050
+  },
+  {
+    "shot": "overview"
+  },
+  {
+    "id": "editor.settings.canvas",
+    "method": "click",
+    "shot": "canvas",
+    "wait": 1280
+  },
+  {
+    "id": "editor.settings.back",
+    "method": "click",
+    "wait": 500
+  },
+  {
+    "id": "editor.settings.mockup",
+    "method": "click",
+    "shot": "mockup",
+    "wait": 1280
+  },
+  {
+    "id": "editor.settings.back",
+    "method": "click",
+    "wait": 500
+  },
+  {
+    "id": "editor.settings.cursor",
+    "method": "click",
+    "shot": "cursor",
+    "wait": 1280
+  },
+  {
+    "id": "editor.settings.back",
+    "method": "click",
+    "wait": 500
+  },
+  {
+    "id": "editor.settings.motion",
+    "method": "click",
+    "shot": "motion",
+    "wait": 1280
+  },
+  {
+    "id": "editor.settings.back",
+    "method": "click",
+    "wait": 500
+  },
+  {
+    "id": "editor.settings.screenEffects",
+    "method": "click",
+    "shot": "effects",
+    "wait": 1280
+  },
+  {
+    "id": "editor.settings.back",
+    "method": "click",
+    "wait": 500
+  },
+  {
+    "id": "editor.settings.opening",
+    "method": "click",
+    "shot": "opening",
+    "wait": 1280
+  },
+  {
+    "id": "editor.settings.back",
+    "method": "click",
+    "wait": 500
+  },
+  {
+    "window": "cn.laogou.dogsc.editor-window",
+    "resize": [
+      1560,
+      910
+    ],
+    "wait": 940,
+    "shot": "overview-1560"
+  },
+  {
+    "window": "cn.laogou.dogsc.editor-window",
+    "resize": [
+      1366,
+      768
+    ],
+    "wait": 940,
+    "shot": "overview-1366"
+  },
+  {
+    "window": "cn.laogou.dogsc.editor-window",
+    "resize": [
+      1180,
+      700
+    ],
+    "wait": 940,
+    "shot": "overview-1180"
+  },
+  {
+    "window": "cn.laogou.dogsc.editor-window",
+    "resize": [
+      960,
+      650
+    ],
+    "wait": 940,
+    "shot": "overview-960"
+  }
+]

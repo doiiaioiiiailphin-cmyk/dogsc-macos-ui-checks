@@ -83,6 +83,81 @@ func pause(_ ms:Int) { Thread.sleep(forTimeInterval:Double(min(30000,max(0,ms)))
 func write(_ obj:Any,_ name:String) throws {
     try JSONSerialization.data(withJSONObject:obj,options:[.prettyPrinted,.sortedKeys]).write(to:out.appendingPathComponent(name),options:.atomic)
 }
+// Record the public accessibility values of the same application and fixture
+// as the screenshot. No system-wide searches or input device access.
+func cleanText(_ text: String) -> String {
+    return String(text.prefix(300)).replacingOccurrences(of:"\u{0000}",with:"")
+}
+func rgbComponents(_ v: Any) -> [Double]? {
+    guard CFGetTypeID(v as CFTypeRef) == CGColor.typeID else { return nil }
+    let cg = v as! CGColor
+    guard let space=CGColorSpace(name:CGColorSpace.sRGB),
+          let rgb = cg.converted(to:space,intent:.relativeColorimetric,options:nil),
+          let c = rgb.components, c.count == 4 else {return nil}
+    return c.map {Double($0)}
+}
+func textStyle(_ node: Node) -> Map {
+    guard ["AXStaticText","AXHeading","AXTextField","AXTextArea"].contains(node.role),
+          (ax(node.element,"AXNumberOfCharacters") as? NSNumber)?.intValue ?? 0 > 0 else {return [:]}
+    var interval=CFRange(location:0,length:1)
+    guard let span=AXValueCreate(.cfRange, &interval) else {return [:]}
+    var answer:CFTypeRef?
+    guard AXUIElementCopyParameterizedAttributeValue(node.element,"AXAttributedStringForRange" as CFString,
+                span,&answer) == .success, let str=answer as? NSAttributedString, str.length>0 else {return [:]}
+    var data=Map()
+    let attrs=str.attributes(at:0,effectiveRange:nil)
+    for (key,value) in attrs {
+        if key.rawValue == "AXFont", let info=value as? [String:Any] {
+            var fields=Map()
+            for (k,val) in info {
+                if let s=val as? String {fields[k]=cleanText(s)}
+                if let n=val as? NSNumber, n.doubleValue.isFinite {fields[k]=n}
+            }
+            if !fields.isEmpty {data["font"]=fields}
+        } else if ["AXForegroundColor","AXBackgroundColor"].contains(key.rawValue),
+                  let c=rgbComponents(value) {data[key.rawValue]=c}
+    }
+    return data
+}
+func parameters(_ nodes:[Node], _ windows:[Map]) -> Map {
+    let keys=["AXSubrole","AXTitle","AXDescription","AXHelp","AXValue","AXValueDescription",
+              "AXIdentifier","AXMinValue","AXMaxValue","AXOrientation","AXSelected","AXFocused",
+              "AXExpanded","AXEnabled","AXHidden","AXPlaceholderValue","AXRequired","AXPosition","AXSize"]
+    var parents=[Int:Int]()
+    var records=[Map]()
+    for (idx,n) in nodes.enumerated() {
+        var sourcePID:pid_t=0
+        guard AXUIElementGetPid(n.element,&sourcePID) == .success,sourcePID==pid else{continue}
+        let parent=parents[n.depth-1] ?? -1
+        parents[n.depth]=idx
+        var row:Map=["idx":idx,"parent":parent,"depth":n.depth,"role":n.role,
+                     "frame":[n.rect.minX,n.rect.minY,n.rect.width,n.rect.height],
+                     "enabled":n.enabled,"selected":n.selected]
+        if !n.id.isEmpty {row["identifier"]=n.id}
+        if n.role != "AXSecureTextField" {
+            var values:CFArray?
+            if AXUIElementCopyMultipleAttributeValues(n.element,keys as CFArray,[],&values) == .success,
+               let values=values as? [AnyObject] {
+                for (key,obj) in zip(keys,values) {
+                    if let raw=obj as? String, !raw.isEmpty {row[key]=cleanText(raw)}
+                    else if let raw=obj as? NSNumber,raw.doubleValue.isFinite {row[key]=raw}
+                }
+            }
+            if !n.labels.isEmpty {row["labels"]=n.labels}
+            var names:CFArray?
+            if AXUIElementCopyActionNames(n.element,&names) == .success,let names=names as? [String],
+               !names.isEmpty {row["actions"]=names}
+            let style=textStyle(n)
+            if !style.isEmpty {row["typeStyle"]=style}
+        }
+        records.append(row)
+    }
+    let env=ProcessInfo.processInfo.environment
+    let theme=env["THEME"]=="dark" ? "dark" : "light"
+    let lang=env["SCENE"]?.hasSuffix("-english")==true ? "en" : "zh-Hans"
+    return ["schema":1,"windows":windows,"theme":theme,"locale":lang,"controls":records,
+            "units":"points, top-left display origin","scale":NSScreen.main?.backingScaleFactor ?? 1]
+}
 func saveShot(_ name:String) throws -> Map {
     guard name.range(of:"^[a-z0-9-]{1,100}$",options:.regularExpression) != nil else { exit(3) }
     var rows = ownedWindows()
@@ -98,6 +173,7 @@ func saveShot(_ name:String) throws -> Map {
         if proc.terminationStatus == 0 { rows[i]["file"] = file }
     }
     let nodes = tree()
+    try write(parameters(nodes,rows),name+".controls.json")
     try nodes.map(\.line).joined(separator:"\n").write(to:out.appendingPathComponent(name+".txt"),atomically:true,encoding:.utf8)
     let metadata:Map = ["windows":rows,"nodes":nodes.count,"active":dog.isActive]
     try write(metadata,name+".json")

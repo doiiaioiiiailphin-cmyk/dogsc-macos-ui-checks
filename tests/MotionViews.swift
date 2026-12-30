@@ -134,6 +134,8 @@ final class MotionViews: XCTestCase {
                 stiffness: RecorderMotion.settleSpring.stiffness, damping: RecorderMotion.settleSpring.damping)),
             // RecordingCompletionWindow.swift:225, 249 and 261.
             ("reviewIn", .timingCurve(0.22, 0.72, 0.18, 1, duration: 0.22)),
+            // Default AppKit animation recorded in all six witnessed review trials.
+            ("reviewInReduced", .timingCurve(0.25, 0.1, 0.25, 1, duration: 0.14)),
             ("reviewOut", .easeIn(duration: 0.15)),
             ("reviewOutReduced", .easeIn(duration: 0.08)),
             // CaptureSelectionTransition.swift:82, CaptureWindowSelection.swift:821.
