@@ -195,6 +195,7 @@ func mouse(_ p:CGPoint, _ method:String, _ delta:Int32 = 0) -> String {
     let src = CGEventSource(stateID:.hidSystemState)
     func point(_ type:CGEventType,_ count:Int64=0) {
         let e = CGEvent(mouseEventSource:src,mouseType:type,mouseCursorPosition:p,mouseButton:method=="right" ? .right : .left)
+        e?.flags = []
         if count > 0 { e?.setIntegerValueField(.mouseEventClickState,value:count) }
         e?.post(tap:.cghidEventTap)
     }
@@ -205,6 +206,7 @@ func mouse(_ p:CGPoint, _ method:String, _ delta:Int32 = 0) -> String {
     if method == "scroll" {
         let event = CGEvent(scrollWheelEvent2Source:src,units:.pixel,wheelCount:1,wheel1:delta,wheel2:0,wheel3:0)
         event?.location = p
+        event?.flags = []
         event?.post(tap:.cghidEventTap)
     } else {
         let right = method == "right"
