@@ -1,0 +1,15 @@
+[
+  {"label":"跳过引导","wait":1100},
+  {"window":"cn.laogou.dogsc.editor-window","id":"editor.library.标题","wait":900},
+  {"window":"cn.laogou.dogsc.editor-window","click":[211,769],"shot":"motion-inspector","wait":1300},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1702,521],"shot":"motion-background","wait":750},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1820,385,-920],"shot":"motion-background-bottom","wait":700},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1820,385,920],"shot":"motion-selected-top","wait":700},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1733,208],"shot":"motion-placement","wait":710},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1670,307],"shot":"motion-reset","wait":810},
+  {"window":"cn.laogou.dogsc.editor-window","label":"Fixture Icon","wait":740,"shot":"motion-image-selected"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1820,385,-920],"shot":"motion-image-bottom","wait":720},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1820,385,250],"shot":"motion-image-middle","wait":750},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1820,385,920],"shot":"motion-image-top","wait":720},
+  {"key":"esc","wait":490}
+]
