@@ -1,5 +1,5 @@
 [
-  {"label":"跳过引导","wait":870,"shot":"base","window":"cn.laogou.dogsc.editor-window"},
+  {"label":"跳过引导","wait":870,"shot":"base"},
   {"id":"editor.library.标题","wait":860,"window":"cn.laogou.dogsc.editor-window"},
   {"window":"cn.laogou.dogsc.editor-window","label":"添加标题 醒目","wait":860},
   {"window":"cn.laogou.dogsc.editor-window","label":"添加标题 疏排","wait":860},
