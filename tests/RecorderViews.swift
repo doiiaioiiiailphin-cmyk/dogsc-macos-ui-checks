@@ -9,6 +9,27 @@ import SwiftUI
 import XCTest
 @testable import DogSCApp
 
+@available(macOS 15.0,*)
+@MainActor
+private protocol InputTextReader {
+    func inspectText(_ original:Data,_ size:CGSize,_ name:String,_ dark:Bool,_ dir:URL) async throws -> [String:Any]
+}
+
+@available(macOS 15.0,*)
+extension NSHostingController: InputTextReader {
+    fileprivate func inspectText(_ original:Data,_ size:CGSize,_ name:String,_ dark:Bool,_ dir:URL) async throws -> [String:Any] {
+        let tray=NSPanel(contentRect:NSRect(origin:.init(x:64,y:64),size:size),
+                         styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
+        tray.isReleasedWhenClosed=false
+        tray.ignoresMouseEvents=true
+        tray.isOpaque=false
+        tray.backgroundColor = .clear
+        tray.orderFrontRegardless()
+        defer {tray.orderOut(nil);tray.close()}
+        return try await LayoutProbe().textInventory(rootView,tray,dark,original,dir,name)
+    }
+}
+
 final class RecorderViews: XCTestCase {
     @MainActor
     func testOriginalRecorderSurfaces() async throws {
@@ -519,6 +540,9 @@ final class RecorderViews: XCTestCase {
         }) else { XCTFail("No popover: " + name); return }
         try snapshot(panel, name, model, folder)
         try snapshot(window, name + "-owner", model, folder)
+        if menu == "microphone" || menu == "camera" || menu == "system-audio" {
+            try await inspectInput(panel,name,model,folder)
+        }
         if name.hasSuffix("-ready") { return }
         if menu == "destination", let root = panel.contentView {
             if let scroll = allViews(root).compactMap({ $0 as? NSScrollView }).first,
@@ -549,12 +573,15 @@ final class RecorderViews: XCTestCase {
                     try snapshot(panel, child + "-quality", model, folder)
                 }
             }
+        } else if menu == "microphone" {
+            try await inactiveInputLists(panel, menu: menu, name: name, model, folder)
         } else if menu == "camera" {
             // This is the disclosure below the divider. Never touch the
             // toggle, camera studio launcher or either device input.
             if localDisclosure(panel, menu: menu, width: 266, height: 32, minY: 52) {
                 try await settle(710)
                 try snapshot(panel, name + "-devices", model, folder)
+                try await inactiveInputLists(panel, menu: menu, name: name, model, folder)
             }
         } else if menu == "camera-beauty" {
             let saved = model.recordingCameraBeauty
@@ -632,6 +659,65 @@ final class RecorderViews: XCTestCase {
     }
 
     @MainActor
+    private func inspectInput(_ panel:NSWindow,_ name:String,_ model:AppModel,_ folder:URL) async throws {
+        guard #available(macOS 15.0,*), let dir=ProcessInfo.processInfo.environment["CONTROL_PRINT_DIR"],
+              !model.configuration.recordsCamera, !model.configuration.recordsMicrophone,
+              model.recordingRuns.active == nil, let view=panel.contentView,
+              let input=panel.contentViewController as? InputTextReader else {return}
+        let path=folder.appendingPathComponent(name+".json")
+        let original=try Data(contentsOf:folder.appendingPathComponent(name+".png"))
+        var meta=try XCTUnwrap(try JSONSerialization.jsonObject(with:Data(contentsOf:path)) as? [String:Any])
+        let dark=ProcessInfo.processInfo.environment["DOGSC_TEST_APPEARANCE"] == "dark"
+        let scratch=URL(fileURLWithPath:dir,isDirectory:true)
+        meta["textInventory"]=try await input.inspectText(original,view.bounds.size,name,dark,scratch)
+        if name=="menu-display-microphone" {
+            let sample=Text("Sample App\nSample App").font(.appUI(size:11,weight:.regular)).frame(width:212,height:72)
+            let test=NSPanel(contentRect:NSRect(x:56,y:56,width:212,height:72),
+                             styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
+            test.isReleasedWhenClosed=false
+            test.ignoresMouseEvents=true
+            test.orderFrontRegardless()
+            defer {test.orderOut(nil);test.close()}
+            let lines=try await LayoutProbe().textInventory(sample,test,dark,Data(),scratch,"test-line-spacing")
+            meta["sampleLineSpacing"]=lines["lines"]
+        }
+        try JSONSerialization.data(withJSONObject:meta,options:[.sortedKeys]).write(to:path,options:.atomic)
+        XCTAssertFalse(model.configuration.recordsCamera || model.configuration.recordsMicrophone)
+        XCTAssertNil(model.recordingRuns.active)
+    }
+
+    @MainActor
+    private func inactiveInputLists(_ panel: NSWindow, menu: String, name: String,
+                                    _ model: AppModel, _ folder: URL) async throws {
+        // Update only the in-memory @Published lists feeding RecorderInputPopover.
+        // Never call the select, enable, preview, meter or discovery methods.
+        guard (menu == "camera" || menu == "microphone"),
+              panel.identifier?.rawValue == "recorder.popover." + menu,
+              model.availableCameras.isEmpty, model.availableMicrophones.isEmpty,
+              !model.configuration.recordsCamera, !model.configuration.recordsMicrophone,
+              model.recordingRuns.active == nil else { return }
+        defer {
+            model.availableCameras = []
+            model.availableMicrophones = []
+        }
+        let kind = menu == "camera" ? "Camera" : "Microphone"
+        let names = ["Sample " + kind, "USB " + kind + " 2",
+                     "Sample Studio " + kind + " (Synthetic USB Input with a Long Display Name)",
+                     "USB " + kind + " 4", "USB " + kind + " 5", "USB " + kind + " 6"]
+        for count in [2, 6] {
+            let devices = names.prefix(count).enumerated().map { index, label in
+                CaptureDeviceInfo(id: "fixture-" + menu + "-" + String(index), name: label)
+            }
+            if menu == "camera" { model.availableCameras = devices }
+            else { model.availableMicrophones = devices }
+            try await settle(530)
+            XCTAssertFalse(model.configuration.recordsCamera || model.configuration.recordsMicrophone)
+            XCTAssertNil(model.recordingRuns.active)
+            try snapshot(panel, name + "-inactive-" + String(count), model, folder)
+        }
+    }
+
+    @MainActor
     private func snapshot(_ window: NSWindow, _ name: String, _ model: AppModel, _ folder: URL) throws {
         let root = try XCTUnwrap(window.contentView)
         root.layoutSubtreeIfNeeded()
@@ -664,7 +750,10 @@ final class RecorderViews: XCTestCase {
         }
         let config = model.configuration
         let fixture: [String: Any] = [
-            "purpose": "editing", "source": "empty providers",
+            "purpose": "editing", "scenario": name, "file": file,
+            "source": name.contains("-inactive-") ? "synthetic input list" : "empty providers",
+            "inMemoryCameraCount": model.availableCameras.count,
+            "inMemoryMicrophoneCount": model.availableMicrophones.count,
             "captureStarted": model.recordingRuns.active != nil, "screenPermission": model.captureReadiness.hasScreenRecordingPermission,
             "microphone": config.recordsMicrophone, "camera": config.recordsCamera,
             "systemAudioPreference": config.recordsSystemAudio, "frameRate": config.captureFrameRate.rawValue,
