@@ -242,12 +242,12 @@ func key(_ token:String) -> String {
     return "ok"
 }
 // The two semantic timeline drills operate only on their disposable fixture.
-// Modified pointer events go straight to this DogSC PID. They never alter a
-// keyboard modifier or hold a mouse button in the desktop event stream.
+// Route the gesture through the same macOS path as the working mouse() checks.
 func fixtureGesture(_ step:Map) -> String {
     let ident = "cn.laogou.dogsc.editor-window"
     let title = "DogSC Fixture — DogSC"
-    guard dog.isActive, !dog.isTerminated, step["window"] as? String == ident,
+    guard ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true",
+          dog.isActive, !dog.isTerminated, step["window"] as? String == ident,
           let windows = ax(app,"AXWindows") as? [AXUIElement],
           let win = windows.first(where:{
               ax($0,"AXIdentifier") as? String == ident && ax($0,"AXTitle") as? String == title
@@ -272,13 +272,13 @@ func fixtureGesture(_ step:Map) -> String {
           id.intValue > 0, dog.processIdentifier == pid,
           dog.bundleIdentifier == "cn.laogou.dogsc",
           dog.executableURL?.lastPathComponent == "DogSC" else { return "gesture-no-unique-window" }
-    var flags = NSEvent.ModifierFlags()
+    var flags = CGEventFlags()
     guard let modifiers = (step["flags"] ?? [String]()) as? [String] else { return "gesture-flags" }
     for modifier in modifiers {
         switch modifier {
-        case "option": flags.insert(.option)
-        case "shift": flags.insert(.shift)
-        case "command": flags.insert(.command)
+        case "option": flags.insert(.maskAlternate)
+        case "shift": flags.insert(.maskShift)
+        case "command": flags.insert(.maskCommand)
         default:return "gesture-flags"
         }
     }
@@ -295,19 +295,12 @@ func fixtureGesture(_ step:Map) -> String {
         return front?["box"] as? [Int] == coords(frame) && front?["name"] as? String == title &&
             (front?["id"] as? NSNumber)?.intValue == id.intValue
     }
-    // PID-only delivery skips the WindowServer's normal device routing.
-    // Carry both local AppKit and global Quartz coordinates and window IDs.
-    func pointer(_ kind:NSEvent.EventType, _ p:CGPoint, _ prev:CGPoint? = nil) -> CGEvent? {
-        let local = NSPoint(x:p.x-frame.minX,y:frame.maxY-p.y)
-        let held = kind == .leftMouseDown || kind == .leftMouseDragged
-        guard let native = NSEvent.mouseEvent(with:kind,location:local,modifierFlags:flags,
-                timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:id.intValue,
-                context:nil,eventNumber:1,clickCount:kind == .mouseMoved ? 0 : 1,
-                pressure:held ? 1 : 0),native.windowNumber == id.intValue,
-              let event = native.cgEvent else { return nil }
-        event.location = p
-        event.setIntegerValueField(.mouseEventWindowUnderMousePointer,value:id.int64Value)
-        event.setIntegerValueField(.mouseEventWindowUnderMousePointerThatCanHandleThisEvent,value:id.int64Value)
+    let src = CGEventSource(stateID:.hidSystemState)
+    func pointer(_ kind:CGEventType, _ p:CGPoint, _ prev:CGPoint? = nil) -> CGEvent? {
+        guard let event = CGEvent(mouseEventSource:src,mouseType:kind,
+                                  mouseCursorPosition:p,mouseButton:.left) else { return nil }
+        if kind != .mouseMoved { event.setIntegerValueField(.mouseEventClickState,value:1) }
+        event.flags = flags
         if let prev {
             event.setIntegerValueField(.mouseEventDeltaX,value:Int64((p.x-prev.x).rounded()))
             event.setIntegerValueField(.mouseEventDeltaY,value:Int64((p.y-prev.y).rounded()))
@@ -316,20 +309,16 @@ func fixtureGesture(_ step:Map) -> String {
     }
     guard live(from),live(to),let moved = pointer(.mouseMoved,from),
           let release = pointer(.leftMouseUp,from) else { return "gesture-unavailable" }
-    moved.postToPid(pid)
+    moved.post(tap:.cghidEventTap)
     pause(80)
     guard live(from),let down = pointer(.leftMouseDown,from) else { return "gesture-lost-before-down" }
     var last = from
-    down.postToPid(pid)
+    down.post(tap:.cghidEventTap)
     defer {
-        // Release only inside the original process and target window, even
-        // on interrupted tracking. No desktop pointer state was altered.
-        if !dog.isTerminated {
-            let up = pointer(.leftMouseUp,last) ?? release
-            up.location = last
-            up.postToPid(pid)
-            pause(70)
-        }
+        let up = pointer(.leftMouseUp,last) ?? release
+        if live(last) { up.post(tap:.cghidEventTap) }
+        else if !dog.isTerminated { up.postToPid(pid) }
+        pause(70)
     }
     pause(80)
     if dragging {
@@ -338,7 +327,7 @@ func fixtureGesture(_ step:Map) -> String {
             let current = CGPoint(x:from.x + (to.x-from.x)*t,y:from.y + (to.y-from.y)*t)
             guard live(current),let drag = pointer(.leftMouseDragged,current,last)
             else { return "gesture-window-changed" }
-            drag.postToPid(pid)
+            drag.post(tap:.cghidEventTap)
             last = current
             pause(34)
         }
