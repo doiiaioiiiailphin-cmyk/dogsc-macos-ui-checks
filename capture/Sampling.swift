@@ -44,9 +44,9 @@ for (index,gain) in gains.enumerated() {
         rows.append(["name":name,"scale":gain,"matrix":[sx,sy,tx,ty]])
     }
 }
-for (index,gain) in [CGFloat(2.11),2.15,2.16,2.18,2.2,2.21,2.22,2.2222,2.2223,2.23,2.24,2.249,2.25,
-                     2.251,2.26,2.27,2.28,2.3,2.32,2.34,2.35,2.36,2.37,2.38,2.39,4.41,4.44,4.45,4.48,
-                     4.499,4.5,4.501,4.55,4.62,4.75,4.8,4.95,5.0,5.15].enumerated() {
+let near:[CGFloat]=[2.28,2.281,2.282,2.283,2.284,2.285,2.2857,2.28571,16.0/7.0,2.28572,2.2858,
+          2.286,2.287,2.288,2.289,2.29,2.291,2.292,2.293,2.294,2.295,2.296,2.297,2.298,2.299,2.30]
+for (index,gain) in (near+near.map{$0*2}+near.map{$0*4}).enumerated() {
     let name="measure-\(index)"
     let sx:CGFloat=1/gain,sy=sx
     let tx=target.midX+0.173-sx*319.47,ty=target.midY-0.417-sy*240.26
