@@ -1,0 +1,25 @@
+[
+  {"label":"跳过引导","wait":870,"shot":"base","window":"cn.laogou.dogsc.editor-window"},
+  {"id":"editor.library.标题","wait":860,"window":"cn.laogou.dogsc.editor-window"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"添加标题 醒目","wait":860},
+  {"window":"cn.laogou.dogsc.editor-window","label":"添加标题 疏排","wait":860},
+  {"window":"cn.laogou.dogsc.editor-window","label":"添加标题 章节","wait":860},
+  {"window":"cn.laogou.dogsc.editor-window","label":"添加标题 衬线","wait":860,"shot":"four"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[251,651],"flags":[],"wait":780,"shot":"tap-head"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[234,643,547,783],"flags":[],"wait":780,"shot":"drag-head"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1040,651],"flags":[],"wait":780,"shot":"tap-tail"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[1108,648,511,781],"flags":[],"wait":780,"shot":"drag-tail"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[386,670],"flags":[],"wait":780,"shot":"tap-gap"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[333,670,530,781],"flags":[],"wait":780,"shot":"drag-gap"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[411,618,477,783],"flags":[],"wait":780,"shot":"ruler-four"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[646,615,691,808],"flags":["command"],"wait":780,"shot":"ruler-extend"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[315,616,575,899],"flags":[],"wait":780,"shot":"ruler-all"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[514,619,573,775],"flags":[],"wait":780,"shot":"ruler-four-again"},
+  {"window":"cn.laogou.dogsc.editor-window","right":[539,730],"wait":780,"shot":"range-context"},
+  {"window":"cn.laogou.dogsc.editor-window","key":"esc","wait":500},
+  {"window":"cn.laogou.dogsc.editor-window","label":"折叠这一组","wait":780,"shot":"fold"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[442,773,537,862],"flags":[],"wait":780,"shot":"drag-folded"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[452,772],"flags":[],"wait":780,"shot":"click-folded"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[480,622,534,783],"flags":[],"wait":780,"shot":"ruler-visible"}
+]
+
