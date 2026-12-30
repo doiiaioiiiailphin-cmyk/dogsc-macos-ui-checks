@@ -13,6 +13,12 @@ done
 xcodebuild -version
 xcrun swift --version
 case "$CASE" in
+  sampling)
+    mkdir "$out/sampling"
+    xcrun swiftc -swift-version 5 capture/Sampling.swift -o "$RUNNER_TEMP/sampling"
+    "$RUNNER_TEMP/sampling" "$out/sampling"
+    test -s "$out/sampling/reference.json"
+    ;;
   review)
     xcrun swiftc -swift-version 5 capture/ReviewTiming.swift -o "$RUNNER_TEMP/review-timing"
     "$RUNNER_TEMP/review-timing" "$out/review.json"
