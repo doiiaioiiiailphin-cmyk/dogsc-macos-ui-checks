@@ -84,6 +84,11 @@ final class ButtonViews: XCTestCase {
         panel.isReleasedWhenClosed = false
         panel.acceptsMouseMovedEvents = true
         panel.contentViewController = controller
+        // The panel initially has to be clear of the stationary pointer.
+        // Neither the pointer nor any other window is moved in this test.
+        if panel.frame.contains(NSEvent.mouseLocation) {
+            panel.setFrameOrigin(NSPoint(x: 260, y: 112))
+        }
         panel.orderFrontRegardless()
         defer { panel.orderOut(nil); panel.close() }
         controller.view.layoutSubtreeIfNeeded()
@@ -121,14 +126,29 @@ final class ButtonViews: XCTestCase {
             try move(.mouseMoved, corner, 1)
             try await Task.sleep(for: .milliseconds(135))
             try save("idle")
+            // Mouse-moved messages alone don't establish tracking-area
+            // membership. Position only our transparent test panel so
+            // AppKit can enter SwiftUI's real tracking area. Never serialize
+            // a screen coordinate or acquire pixels outside controller.view.
+            let point = NSEvent.mouseLocation
+            let midpoint = panel.convertPoint(toScreen: center)
+            panel.setFrameOrigin(NSPoint(x: panel.frame.minX + point.x - midpoint.x,
+                                         y: panel.frame.minY + point.y - midpoint.y))
+            controller.view.updateTrackingAreas()
+            panel.displayIfNeeded()
+            try await Task.sleep(for: .milliseconds(80))
             try move(.mouseMoved, center, 2)
-            try await Task.sleep(for: .milliseconds(175))
+            try await Task.sleep(for: .milliseconds(245))
             try save("hover-requested")
             try move(.leftMouseDown, center, 3)
-            try await Task.sleep(for: .milliseconds(155))
+            try await Task.sleep(for: .milliseconds(250))
             try save("press-requested")
             try move(.leftMouseUp, center, 4)
             try await Task.sleep(for: .milliseconds(55))
+            if specimen == .readout || specimen == .activeReadout {
+                try await Task.sleep(for: .milliseconds(320))
+                try save("editing-requested")
+            }
         } else {
             try save("disabled")
         }
