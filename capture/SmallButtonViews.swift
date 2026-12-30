@@ -4,6 +4,56 @@ import AppKit
 import CoreText
 import SwiftUI
 
+// Measure the EditorTimelineOverview survey pulse with a synthetic value
+// transition. SwiftUI evaluates the actual system animation.
+private final class PulseMeasurement: @unchecked Sendable {
+    static let shared = PulseMeasurement()
+    private let lock = NSLock()
+    private var samples = [Double]()
+    var values: [Double] {
+        lock.lock()
+        defer { lock.unlock() }
+        return samples
+    }
+    func sample<V: VectorArithmetic>(_ change: V, _ animation: Animation, _ context: AnimationContext<V>) {
+        lock.lock()
+        defer { lock.unlock() }
+        let d = change.magnitudeSquared
+        guard d > 0, samples.isEmpty else { return }
+        var test = context
+        for i in 0 ... 600 {
+            let seconds = Double(i)/480
+            if let value = animation.animate(value: change, time: seconds, context: &test) {
+                samples.append((d + value.magnitudeSquared - (change-value).magnitudeSquared)/(2*d))
+            } else {
+                if i == 600 { samples.append(1) }
+                break
+            }
+        }
+    }
+}
+
+private struct PulseClock: CustomAnimation {
+    let original = Animation.easeOut(duration: 1.25)
+    func animate<V: VectorArithmetic>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? {
+        PulseMeasurement.shared.sample(value, original, context)
+        return original.animate(value: value, time: time, context: &context)
+    }
+}
+
+@MainActor private final class PulseState: ObservableObject {
+    @Published var settled = false
+}
+
+private struct PulseSample: View {
+    @ObservedObject var state: PulseState
+    var body: some View {
+        Capsule().fill(Color.blue).frame(width: 100, height: 2.5)
+            .opacity(state.settled ? 0.45 : 1)
+            .animation(Animation(PulseClock()), value: state.settled)
+    }
+}
+
 @MainActor private final class Measurement {
     var size = CGSize.zero
     var time = CGSize.zero
@@ -133,6 +183,20 @@ private struct SmallButton: View {
         defer { window.close() }
         try await Task.sleep(for: .milliseconds(200))
         let typographic = monoMetrics()
+        let state = PulseState()
+        let host = NSHostingView(rootView: PulseSample(state: state))
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        window.displayIfNeeded()
+        try await Task.sleep(for: .milliseconds(180))
+        state.settled = true
+        host.layoutSubtreeIfNeeded()
+        for _ in 0..<150 {
+            if !PulseMeasurement.shared.values.isEmpty { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let pulse = try JSONSerialization.data(withJSONObject: PulseMeasurement.shared.values)
+        try pulse.write(to: folder.appendingPathComponent("survey-pulse.json"), options: .withoutOverwriting)
         // A clock in the source viewer and dynamic time/count suffixes in
         // timeline badges. These are synthetic strings and measurements only.
         let digits = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
