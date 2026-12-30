@@ -9,8 +9,8 @@ out="$(cd "$2" && pwd -P)"
 [[ -z "$(ls -A "$out")" ]] || { echo "Empty output directory required" >&2; exit 2; }
 work="$(mktemp -d)"
 trap 'rm -f "$work/checkbox"; rmdir "$work"' EXIT
-xcrun swiftc -swift-version 5 -parse-as-library -O -framework AppKit -framework SwiftUI \
+xcrun swiftc -swift-version 5 -target "$(uname -m)-apple-macosx14.0" -parse-as-library -O -framework AppKit -framework SwiftUI \
   "$here/AttributeCheckbox.swift" -o "$work/checkbox"
-"$work/checkbox" "$out"
+bash "$here/foreground.sh" "$work/checkbox" "$out"
 test -s "$out/checkbox.json"
 

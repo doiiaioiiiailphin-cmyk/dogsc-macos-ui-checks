@@ -60,11 +60,19 @@ private struct Probe {
         try data.write(to: url, options: .withoutOverwriting)
     }
 
-    static func main() throws {
-        let out = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+    static func main() {
+        guard let folder = CommandLine.arguments.last, folder.hasPrefix("/") else { return }
+        let out = URL(fileURLWithPath: folder, isDirectory: true)
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.regular)
-        NSApp.finishLaunching()
+        Task { @MainActor in
+            do { try await capture(out) } catch { print("Failed to capture isolated checkbox") }
+            NSApp.terminate(nil)
+        }
+        NSApp.run()
+    }
+
+    static func capture(_ out: URL) async throws {
         let frame = NSRect(x: 0, y: 0, width: 32, height: 32)
         let window = NSWindow(contentRect: frame, styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -76,7 +84,7 @@ private struct Probe {
         // process draws a gray inactive control even when the checked state is on.
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.65))
+        try await Task.sleep(nanoseconds: 650_000_000)
         window.makeKey()
         var samples = [Sample]()
         for dark in [false, true] {
@@ -116,7 +124,7 @@ private struct Probe {
                     window.makeFirstResponder(nil)
                     view.layoutSubtreeIfNeeded()
                     window.displayIfNeeded()
-                    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.25))
+                    try await Task.sleep(nanoseconds: 250_000_000)
                     // NSButton and NSCell are public SDK objects. Some OS versions render the
                     // SwiftUI Toggle without an NSButton. In that case only sample its idle state.
                     let control = button(in: view)

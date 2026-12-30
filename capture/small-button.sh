@@ -9,8 +9,8 @@ out="$(cd "$2" && pwd -P)"
 [[ -z "$(ls -A "$out")" ]] || { echo "Empty output directory required" >&2; exit 2; }
 work="$(mktemp -d)"
 trap 'rm -f "$work/small"; rmdir "$work"' EXIT
-xcrun swiftc -swift-version 5 -target arm64-apple-macosx14.0 -parse-as-library -O -framework AppKit -framework SwiftUI \
+xcrun swiftc -swift-version 5 -target "$(uname -m)-apple-macosx14.0" -parse-as-library -O -framework AppKit -framework SwiftUI -framework CoreText \
   "$here/SmallButtonViews.swift" -o "$work/small"
-"$work/small" "$out"
+bash "$here/foreground.sh" "$work/small" "$out"
 test -s "$out/buttons.json"
 

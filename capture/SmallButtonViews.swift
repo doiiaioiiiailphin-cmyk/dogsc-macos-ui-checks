@@ -1,12 +1,14 @@
 // Render blank small controls using public SDKs in this temporary window.
 // No input events, project files, external windows, or preference changes.
 import AppKit
+import CoreText
 import SwiftUI
 
 @MainActor private final class Measurement {
     var size = CGSize.zero
     var time = CGSize.zero
     var digits = CGSize.zero
+    var longDigits: [String: CGFloat] = [:]
 }
 
 private struct SmallButton: View {
@@ -40,6 +42,13 @@ private struct SmallButton: View {
                 .fixedSize()
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { sample.digits = $0 }
                 .hidden()
+            ForEach([64, 128, 256], id: \.self) { count in
+                Text(verbatim: String(repeating: "0", count: count))
+                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                    .fixedSize()
+                    .onGeometryChange(for: CGSize.self) { $0.size.width } action: { sample.longDigits[String(count)] = $0 }
+                    .hidden()
+            }
         }
         .environment(\.colorScheme, dark ? .dark : .light)
     }
@@ -68,11 +77,48 @@ private struct SmallButton: View {
         try data.write(to: file, options: .withoutOverwriting)
     }
 
-    static func main() throws {
-        let folder = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
-        _ = NSApplication.shared
-        NSApp.setActivationPolicy(.regular)
-        NSApp.finishLaunching()
+    private static func monoMetrics() -> [String: Double] {
+        let font = NSFont.monospacedSystemFont(ofSize: 10.5, weight: .medium)
+        var values: [String: Double] = [:]
+        for count in [1, 16, 64, 128, 256] {
+            let row = NSAttributedString(string: String(repeating: "0", count: count),
+                                         attributes: [.font: font])
+            let line = CTLineCreateWithAttributedString(row)
+            let width = CTLineGetTypographicBounds(line, nil, nil, nil)
+            values[String(count)] = width
+            if count == 1 {
+                // Read only the advance of the zero in this synthetic line.
+                if let runs = CTLineGetGlyphRuns(line) as? [CTRun], let run = runs.first {
+                    var advance = CGSize.zero
+                    CTRunGetAdvances(run, CFRange(location: 0, length: 1), &advance)
+                    values["advance"] = Double(advance.width)
+                }
+            }
+        }
+        return values
+    }
+
+    static func main() {
+        let app = NSApplication.shared
+        app.setActivationPolicy(.regular)
+        Task { @MainActor in
+            do {
+                guard let dest = CommandLine.arguments.dropFirst().last, !dest.isEmpty else {
+                    throw CocoaError(.fileNoSuchFile)
+                }
+                try await Task.sleep(for: .milliseconds(180))
+                try await collect(URL(fileURLWithPath: dest, isDirectory: true))
+                app.terminate(nil)
+            } catch {
+                // The launcher checks for buttons.json, written last.
+                print("Small button capture failed.")
+                app.terminate(nil)
+            }
+        }
+        app.run()
+    }
+
+    private static func collect(_ folder: URL) async throws {
         let frame = NSRect(x: 0, y: 0, width: 200, height: 48)
         let window = NSWindow(contentRect: frame, styleMask: .titled, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -82,9 +128,11 @@ private struct SmallButton: View {
         window.isRestorable = false
         window.animationBehavior = .none
         window.colorSpace = .sRGB
+        NSApp.activate()
         window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: false)
         defer { window.close() }
+        try await Task.sleep(for: .milliseconds(200))
+        let typographic = monoMetrics()
         var rows = [[String: Any]]()
         for dark in [false, true] {
             let scheme = dark ? "dark" : "light"
@@ -122,7 +170,7 @@ private struct SmallButton: View {
                     window.makeFirstResponder(nil)
                     view.layoutSubtreeIfNeeded()
                     window.displayIfNeeded()
-                    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.14))
+                    try await Task.sleep(for: .milliseconds(155))
                     let control = button(in: view)
                     for pressed in [false, true] {
                         if pressed && (!enabled || control == nil) { continue }
@@ -141,6 +189,7 @@ private struct SmallButton: View {
                                 "size": [sample.size.width, sample.size.height], "family": family,
                                 "monoTime": [sample.time.width, sample.time.height],
                                 "monoDigits": [sample.digits.width, sample.digits.height],
+                                "monoLong": sample.longDigits, "coreText": typographic,
                                 "active": window.isKeyWindow, "highlighted": control?.cell?.isHighlighted ?? false])
                         }
                     }
