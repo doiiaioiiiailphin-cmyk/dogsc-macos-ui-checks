@@ -17,6 +17,7 @@ private struct Sample: Codable {
 private struct Checkbox: View {
     let dark: Bool
     let checked: Bool
+    let small: Bool
     var body: some View {
         let neutral = dark ? 46.0 / 255 : 242.0 / 255
         let tint = dark
@@ -26,6 +27,7 @@ private struct Checkbox: View {
             Text("").frame(maxWidth: .infinity, alignment: .leading)
         }
         .toggleStyle(.checkbox)
+        .controlSize(small ? .small : .regular)
         .tint(tint)
         .font(.system(size: 13))
         .frame(width: 26, height: 31)
@@ -70,8 +72,12 @@ private struct Probe {
         window.isRestorable = false
         window.animationBehavior = .none
         window.colorSpace = .sRGB
+        // This executable runs on the isolated macOS test machine. A background
+        // process draws a gray inactive control even when the checked state is on.
+        NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: false)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.65))
+        window.makeKey()
         var samples = [Sample]()
         for dark in [false, true] {
             let scheme = dark ? "dark" : "light"
@@ -79,17 +85,24 @@ private struct Probe {
             window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
             window.backgroundColor = NSColor(srgbRed: gray, green: gray, blue: gray, alpha: 1)
             for checked in [false, true] {
-                for family in ["swiftui", "appkit"] {
+                for family in ["swiftui", "swiftui-small", "appkit", "appkit-small",
+                               "appkit-tint", "appkit-tint-small"] {
                     let view: NSView
-                    if family == "swiftui" {
-                        view = NSHostingView(rootView: Checkbox(dark: dark, checked: checked))
+                    let small = family.hasSuffix("small")
+                    if family.hasPrefix("swiftui") {
+                        view = NSHostingView(rootView: Checkbox(dark: dark, checked: checked, small: small))
                     } else {
                         view = NSView(frame: frame)
                         view.wantsLayer = true
                         view.layer?.backgroundColor = window.backgroundColor.cgColor
                         let box = NSButton(checkboxWithTitle: "", target: nil, action: nil)
                         box.font = .systemFont(ofSize: 13)
-                        box.controlSize = .regular
+                        box.controlSize = small ? .small : .regular
+                        if family.contains("tint") {
+                            box.contentTintColor = dark
+                                ? NSColor(srgbRed: 136/255, green: 195/255, blue: 1, alpha: 1)
+                                : NSColor(srgbRed: 21/255, green: 95/255, blue: 197/255, alpha: 1)
+                        }
                         box.focusRingType = .none
                         box.state = checked ? .on : .off
                         box.sizeToFit()
@@ -99,6 +112,7 @@ private struct Probe {
                     view.frame = frame
                     window.contentView = view
                     window.setContentSize(frame.size)
+                    window.makeKeyAndOrderFront(nil)
                     window.makeFirstResponder(nil)
                     view.layoutSubtreeIfNeeded()
                     window.displayIfNeeded()

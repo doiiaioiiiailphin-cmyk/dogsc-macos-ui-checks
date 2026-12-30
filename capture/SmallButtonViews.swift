@@ -5,23 +5,42 @@ import SwiftUI
 
 @MainActor private final class Measurement {
     var size = CGSize.zero
+    var time = CGSize.zero
+    var digits = CGSize.zero
 }
 
 private struct SmallButton: View {
     let width: CGFloat
+    let textLabel: Bool
     let dark: Bool
     let enabled: Bool
     let sample: Measurement
 
     var body: some View {
         Button {} label: {
-            Color.clear.frame(width: width, height: 15)
+            if textLabel {
+                Text(verbatim: "还原所选").hidden()
+            } else {
+                Color.clear.frame(width: width, height: 12)
+            }
         }
         .controlSize(.small)
         .disabled(!enabled)
         .fixedSize()
         .onGeometryChange(for: CGSize.self) { $0.size } action: { sample.size = $0 }
         .frame(width: 200, height: 48)
+        .overlay {
+            Text(verbatim: "00:00.00    3.0s")
+                .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                .fixedSize()
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { sample.time = $0 }
+                .hidden()
+            Text(verbatim: "0000000000000000")
+                .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                .fixedSize()
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { sample.digits = $0 }
+                .hidden()
+        }
         .environment(\.colorScheme, dark ? .dark : .light)
     }
 }
@@ -71,10 +90,32 @@ private struct SmallButton: View {
             let scheme = dark ? "dark" : "light"
             window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
             for enabled in [true, false] {
-                for width in [48, 46, 50, 80] {
+                // Only the SwiftUI automatic button is a reference for the
+                // natural size. NSButton samples use the known 64x18 layout
+                // from the official release to compare public bezel artwork.
+                for family in ["swiftui", "text", "push", "roundRect", "regularSquare", "pushCell"] {
                     let sample = Measurement()
-                    let view = NSHostingView(rootView: SmallButton(width: CGFloat(width),
-                        dark: dark, enabled: enabled, sample: sample))
+                    let view: NSView
+                    if family == "swiftui" || family == "text" {
+                        view = NSHostingView(rootView: SmallButton(width: 44,
+                            textLabel: family == "text", dark: dark, enabled: enabled, sample: sample))
+                    } else {
+                        view = NSView(frame: frame)
+                        let bezel = NSButton(title: "", target: nil, action: nil)
+                        bezel.controlSize = .small
+                        bezel.bezelStyle = family == "roundRect" ? .roundRect :
+                            (family == "regularSquare" ? .regularSquare : .rounded)
+                        bezel.isEnabled = enabled
+                        bezel.focusRingType = .none
+                        let target = NSRect(x: 68, y: 15, width: 64, height: 18)
+                        let inset = bezel.alignmentRectInsets
+                        bezel.frame = family == "pushCell" ? target :
+                            NSRect(x: target.minX - inset.left, y: target.minY - inset.bottom,
+                                   width: target.width + inset.left + inset.right,
+                                   height: target.height + inset.bottom + inset.top)
+                        sample.size = bezel.frame.size
+                        view.addSubview(bezel)
+                    }
                     view.frame = frame
                     window.contentView = view
                     window.setContentSize(frame.size)
@@ -92,12 +133,14 @@ private struct SmallButton: View {
                         view.needsDisplay = true
                         window.displayIfNeeded()
                         let state = enabled ? (pressed ? "press" : "idle") : "disabled"
-                        let stem = "small-\(scheme)-\(width)-\(state)"
+                        let stem = "small-\(scheme)-\(family)-\(state)"
                         for scale in [1, 2] {
                             let name = "\(stem)-\(scale)x.png"
                             try png(view, scale, folder.appendingPathComponent(name))
                             rows.append(["file": name, "scale": scale, "state": state, "theme": scheme,
-                                "size": [sample.size.width, sample.size.height], "labelWidth": width,
+                                "size": [sample.size.width, sample.size.height], "family": family,
+                                "monoTime": [sample.time.width, sample.time.height],
+                                "monoDigits": [sample.digits.width, sample.digits.height],
                                 "active": window.isKeyWindow, "highlighted": control?.cell?.isHighlighted ?? false])
                         }
                     }
