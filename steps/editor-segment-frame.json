@@ -8,7 +8,7 @@
   {"id":"editor.settings.layout","method":"click","wait":620},
   {"id":"editor.settings.screenEffects","method":"click","wait":1450,"shot":"clip-effects"},
   {"label":"片段 2","wait":950,"shot":"next-effects"},
-  {"id":"editor.settings.back","method":"click","wait":880,"shot":"next-return"},
+  {"id":"editor.segment.back","method":"click","wait":880,"shot":"next-return"},
   {"id":"editor.timeline.freeze","method":"click","wait":3200,"shot":"freeze-auto"},
   {"label":"片段 1","wait":840,"shot":"freeze-selected"},
   {"label":"画布","method":"click","wait":740,"shot":"freeze-canvas"},
