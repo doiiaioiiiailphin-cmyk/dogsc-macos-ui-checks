@@ -241,8 +241,89 @@ func key(_ token:String) -> String {
     }
     return "ok"
 }
+// The two semantic timeline drills operate only on their disposable fixture.
+// Modified pointer events go straight to this DogSC PID. They never alter a
+// keyboard modifier or hold a mouse button in the desktop event stream.
+func fixtureGesture(_ step:Map) -> String {
+    let ident = "cn.laogou.dogsc.editor-window"
+    let title = "DogSC Fixture — DogSC"
+    guard dog.isActive, !dog.isTerminated, step["window"] as? String == ident,
+          let windows = ax(app,"AXWindows") as? [AXUIElement],
+          let win = windows.first(where:{
+              ax($0,"AXIdentifier") as? String == ident && ax($0,"AXTitle") as? String == title
+          }) else { return "gesture-not-fixture" }
+    let frame = box(win)
+    var owner:pid_t = 0
+    guard frame.width > 1, frame.height > 1, AXUIElementGetPid(win,&owner) == .success,
+          owner == pid else { return "gesture-invalid-window" }
+    let dragging = step["drag"] != nil
+    guard let points = step[dragging ? "drag" : "click"] as? [Int],
+          points.count == (dragging ? 4 : 2) else { return "gesture-coordinates" }
+    let from = CGPoint(x:frame.minX + CGFloat(points[0]), y:frame.minY + CGFloat(points[1]))
+    let to = dragging ? CGPoint(x:frame.minX + CGFloat(points[2]), y:frame.minY + CGFloat(points[3])) : from
+    guard frame.contains(from),frame.contains(to) else { return "gesture-outside-window" }
+    var flags = CGEventFlags()
+    guard let modifiers = (step["flags"] ?? [String]()) as? [String] else { return "gesture-flags" }
+    for modifier in modifiers {
+        switch modifier {
+        case "option": flags.insert(.maskAlternate)
+        case "shift": flags.insert(.maskShift)
+        case "command": flags.insert(.maskCommand)
+        default:return "gesture-flags"
+        }
+    }
+    func live(_ p:CGPoint) -> Bool {
+        guard dog.isActive, !dog.isTerminated, frame.contains(p),
+              box(win) == frame, ax(win,"AXIdentifier") as? String == ident,
+              ax(win,"AXTitle") as? String == title, hit(p) else { return false }
+        // Refuse another window of this application over the gesture.
+        let front = ownedWindows().first { row in
+            guard let b = row["box"] as? [Int], b.count == 4 else { return false }
+            return CGRect(x:b[0],y:b[1],width:b[2],height:b[3]).contains(p)
+        }
+        return front?["box"] as? [Int] == coords(frame)
+    }
+    let src = CGEventSource(stateID:.hidSystemState)
+    func pointer(_ kind:CGEventType, _ p:CGPoint) -> CGEvent? {
+        let e = CGEvent(mouseEventSource:src,mouseType:kind,mouseCursorPosition:p,mouseButton:.left)
+        e?.flags = flags
+        if kind != .mouseMoved { e?.setIntegerValueField(.mouseEventClickState,value:1) }
+        return e
+    }
+    guard live(from),live(to),let moved = pointer(.mouseMoved,from),
+          let down = pointer(.leftMouseDown,from),let up = pointer(.leftMouseUp,from)
+    else { return "gesture-unavailable" }
+    moved.postToPid(pid)
+    pause(80)
+    guard live(from) else { return "gesture-lost-before-down" }
+    var last = from
+    down.postToPid(pid)
+    defer {
+        // Release on the original PID even when the window moves or closes.
+        // If the process exits, no global pointer state was changed.
+        if !dog.isTerminated {
+            up.location = last
+            up.postToPid(pid)
+            pause(70)
+        }
+    }
+    pause(80)
+    if dragging {
+        for index in 1...12 {
+            let t = CGFloat(index) / 12
+            let current = CGPoint(x:from.x + (to.x-from.x)*t,y:from.y + (to.y-from.y)*t)
+            guard live(current),let drag = pointer(.leftMouseDragged,current)
+            else { return "gesture-window-changed" }
+            drag.postToPid(pid)
+            last = current
+            pause(34)
+        }
+    }
+    return "ok"
+}
 func perform(_ s:Map) -> String {
     if dog.isTerminated { return "terminated" }
+    if s["drag"] != nil || s["flags"] != nil { return fixtureGesture(s) }
     if let token = s["key"] as? String { return key(token) }
     let win = s["window"] as? String
     if let id = (s["id"] ?? s["label"]) as? String {

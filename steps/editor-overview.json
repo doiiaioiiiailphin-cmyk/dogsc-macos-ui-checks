@@ -1,0 +1,24 @@
+[
+  {"label":"跳过引导","wait":870,"shot":"base"},
+  {"window":"cn.laogou.dogsc.editor-window","move":[805,958],"wait":740,"shot":"hover"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[715,958],"wait":740,"shot":"overview-seek"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[1904,958,1009,958],"wait":740,"shot":"resize-trailing"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[321,958,680,958],"wait":740,"shot":"pan"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[1745,958],"wait":740,"shot":"outside"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[1017,958,1465,958],"wait":740,"shot":"resize-leading"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[503,958],"flags":["option"],"wait":740,"shot":"alternate"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[523,958,1170,958],"flags":["option"],"wait":740,"shot":"alternate-drag"},
+  {"window":"cn.laogou.dogsc.editor-window","double":[1100,958],"wait":740,"shot":"fit"},
+  {"window":"cn.laogou.dogsc.editor-window","move":[512,818],"wait":740,"shot":"leave"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"放大时间线","wait":740,"shot":"magnify"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"缩小时间线","wait":740,"shot":"reduce"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[1800,719,1837,719],"wait":740,"shot":"scale"},
+  {"window":"cn.laogou.dogsc.editor-window","double":[1802,719],"wait":740,"shot":"fit-scale"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"收起轨道名称","wait":740,"shot":"collapse"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[361,958],"wait":740,"shot":"narrow-seek"},
+  {"window":"cn.laogou.dogsc.editor-window","label":"展开轨道名称","wait":740,"shot":"expand"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[120,958,952,958],"wait":740,"shot":"resize-left"},
+  {"window":"cn.laogou.dogsc.editor-window","drag":[1450,958,763,958],"wait":740,"shot":"pan-left"},
+  {"window":"cn.laogou.dogsc.editor-window","double":[1003,958],"wait":740,"shot":"restore"}
+]
+
