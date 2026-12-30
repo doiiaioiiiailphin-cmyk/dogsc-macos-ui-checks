@@ -1,6 +1,7 @@
 // Independent UI test. The only events are in-memory timeline model values.
 // The only capturable window is the borderless, noninteractive panel created here.
 import AppKit
+import CoreText
 import QuartzCore
 import RecorderCore
 @preconcurrency import ScreenCaptureKit
@@ -513,6 +514,95 @@ private typealias InkProjection = AgentTimelineLayout.Projection
 }
 
 final class AgentTimelineViews: XCTestCase {
+    // Render complete, isolated CATextLayer labels at their own backing scale.
+    // Hold all digits constant per row, varying only the numeric value. The
+    // resulting test plates let us compare arbitrary clocks, not just fixture
+    // times. No font files or system configuration are collected.
+    @MainActor private static func labels(_ records: [InkRecord], at output: URL) throws {
+        let dest = output.appendingPathComponent("readouts", isDirectory: true)
+        try FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
+        var entries = [InkRecord]()
+        var used = Set<String>()
+        let clocks = ["0:00","00:00","0:00:00","00:00:00","000:00:00"]
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
+        func snapshot(_ line: String, limit: CGFloat? = nil) throws {
+            let key = line.map { $0.isNumber ? "#" : String($0) }.joined()
+            let tag = key + "|" + String(Int(limit ?? 0))
+            guard used.insert(tag).inserted else { return }
+            let digits = key.contains("#")
+            var widths = [CGFloat]()
+            var cuts = [[CGFloat]]()
+            let text = NSAttributedString(string: line, attributes: [.font:font])
+            let box = text.size()
+            let w = limit ?? (ceil(box.width) + 2)
+            let h = ceil(box.height) + 1
+            let count = digits ? 10 : 1
+            let number = entries.count
+            let ct = CTLineCreateWithAttributedString(text)
+            let x = (w - box.width) / 2
+            for (idx, ch) in key.utf16.enumerated() where ch == 35 {
+                let left = x + CTLineGetOffsetForStringIndex(ct,idx,nil)
+                let right = x + CTLineGetOffsetForStringIndex(ct,idx+1,nil)
+                cuts.append([left,right])
+            }
+            for scale in [1,2] {
+                let group = CALayer()
+                group.bounds = CGRect(x:0,y:0,width:w,height:h * CGFloat(count))
+                group.contentsScale = CGFloat(scale)
+                for digit in 0..<count {
+                    let v = key.replacingOccurrences(of:"#",with:String(digit))
+                    let ink = NSAttributedString(string:v, attributes:[.font:font,.foregroundColor:NSColor.white])
+                    let child = CATextLayer()
+                    child.actions = ["contents": NSNull()]
+                    child.string = ink
+                    child.contentsScale = CGFloat(scale)
+                    child.alignmentMode = .center
+                    child.truncationMode = .end
+                    child.frame = CGRect(x:0,y:h * CGFloat(digit),width:w,height:h)
+                    group.addSublayer(child)
+                    if scale == 1 { widths.append(ink.size().width) }
+                }
+                let image = try InkReadout.model(group,scale:scale)
+                let png = dest.appendingPathComponent("\(number)-\(scale)x.png")
+                try InkReadout.save(image, at:png)
+            }
+            entries.append(["template":key,"frame":[w,h],"cuts":cuts,"index":number,
+                            "count":count,"advances":widths,"limit":limit ?? 0])
+        }
+        for record in records {
+            guard let title = record["text"] as? String,
+                  let group = record["group"] as? String, group.hasSuffix("-light-1x") else { continue }
+            let full = title.replacingOccurrences(of:"^[‹] | ›$",with:"",options:.regularExpression)
+            let suffix = full.components(separatedBy:"  ")
+            guard let action = suffix.first else { continue }
+            if let box = record["frame"] as? [CGFloat],
+               let measured = record["size"] as? [CGFloat], box[2] < ceil(measured[0])+2 {
+                try snapshot(title,limit:box[2])
+            }
+            let dynamic = action.contains { $0.isNumber }
+            for digits in 1...(dynamic ? 5 : 1) {
+                let stem = action.replacingOccurrences(of:"[0-9]+",
+                    with:String(repeating:"0",count:digits),options:.regularExpression)
+                try snapshot(stem)
+                if suffix.count == 2 && suffix[1].contains("/") {
+                    for n in 1...5 {
+                        for i in 1...n {
+                            try snapshot(stem + "  " + String(repeating:"0",count:i) + "/" + String(repeating:"0",count:n))
+                        }
+                    }
+                }
+                for clock in clocks {
+                    let timed = stem + "  " + clock
+                    if suffix.last?.contains(":") == true { try snapshot(timed) }
+                    try snapshot("‹ " + timed)
+                    try snapshot(timed + " ›")
+                }
+            }
+        }
+        XCTAssertFalse(entries.isEmpty)
+        try InkReadout.write(entries, at:dest.appendingPathComponent("index.json"))
+    }
+
     @MainActor func testTimelineInk() async throws {
         let env = ProcessInfo.processInfo.environment
         guard env["GITHUB_ACTIONS"] == "true", let root = env["DOGSC_UI_OUT"] else {
@@ -551,6 +641,7 @@ final class AgentTimelineViews: XCTestCase {
         }
         XCTAssertEqual(rows.count, items.count * 8)
         try InkReadout.write(rows, at: dest.appendingPathComponent("labels.json"))
+        try Self.labels(rows, at:dest)
     }
 }
 
