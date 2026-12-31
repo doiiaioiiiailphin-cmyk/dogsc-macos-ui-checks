@@ -355,6 +355,18 @@ func perform(_ s:Map) -> String {
         guard matches.indices.contains(index) else { return "missing" }
         let n = matches[index]
         if !n.enabled { return "disabled" }
+        if s["method"] as? String == "hover" {
+            let p = CGPoint(x:n.rect.midX,y:n.rect.midY)
+            guard hit(p) else { return "not-owned-or-inactive" }
+            for dx: CGFloat in [-3, -2, -1, 0] {
+                let q = CGPoint(x:p.x+dx, y:p.y)
+                guard hit(q) else { return "outside-control" }
+                CGWarpMouseCursorPosition(q)
+                _ = mouse(q,"move")
+                pause(68)
+            }
+            return "ok"
+        }
         if let method = s["method"] as? String, ["click","double","right","move"].contains(method) {
             return mouse(CGPoint(x:n.rect.midX,y:n.rect.midY),method)
         }

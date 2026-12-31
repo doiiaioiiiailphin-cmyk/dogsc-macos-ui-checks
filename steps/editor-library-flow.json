@@ -1,0 +1,22 @@
+[
+ {"label":"跳过引导","wait":1080},
+ {"label":"最近项目","method":"click","shot":"recent","wait":1600},
+ {"window":"cn.laogou.dogsc.editor-window","move":[955,372],"wait":1250,"shot":"hover-recording"},
+ {"label":"导入素材","method":"click","shot":"imported","wait":2360},
+ {"label":"项目库","method":"click","shot":"projects","wait":1400},
+ {"label":"查看全部","method":"click","shot":"all","wait":950},
+ {"label":"剪辑轨迹","method":"click","shot":"list","wait":950},
+ {"window":"cn.laogou.dogsc.library","move":[669,154],"shot":"trace-hover","wait":850},
+ {"window":"cn.laogou.dogsc.library","click":[651,159],"shot":"expanded","wait":850},
+ {"window":"cn.laogou.dogsc.library","move":[508,258],"shot":"expanded-skim","wait":850},
+ {"label":"收起轨迹","method":"click","shot":"collapsed","wait":950},
+ {"label":"网格","method":"click","shot":"grid","wait":950},
+ {"window":"cn.laogou.dogsc.library","move":[300,180],"shot":"grid-hover","wait":850},
+ {"window":"cn.laogou.dogsc.library","right":[329,182],"shot":"grid-context","wait":850},
+ {"key":"esc","wait":480},
+ {"window":"cn.laogou.dogsc.library","click":[311,158],"shot":"selected","wait":850},
+ {"key":"cmd+a","shot":"multi"},
+ {"window":"cn.laogou.dogsc.library","right":[298,156],"shot":"multi-context","wait":850},
+ {"key":"esc","wait":480},
+ {"key":"esc","shot":"escape"}
+]

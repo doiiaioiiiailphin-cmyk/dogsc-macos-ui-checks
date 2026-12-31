@@ -18,6 +18,14 @@ if [[ "$SCENE" == opening || "$SCENE" == *-animation ]]; then
   bash motion.sh
 fi
 if [[ "$SCENE" == editor* ]]; then
+  if [[ "$SCENE" == editor-library-flow ]]; then
+    catalog="$RUNNER_TEMP/Catalog"
+    mkdir -p "$catalog"
+    for name in Alpha Beta; do
+      ditto "$RUNNER_TEMP/fixtures/DogSC Fixture.dogscproject" "$catalog/$name.dogscproject"
+    done
+    defaults write cn.laogou.dogsc cn.laogou.dogsc.projects-folder -string "$catalog"
+  fi
   open -n -a "$app" "${FIXTURES:-$RUNNER_TEMP/fixtures}/DogSC Fixture.dogscproject"
   sleep 7
 else
