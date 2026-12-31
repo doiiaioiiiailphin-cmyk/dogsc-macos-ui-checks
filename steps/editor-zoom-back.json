@@ -1,0 +1,8 @@
+[
+  {"label":"跳过引导","wait":1150,"shot":"initial"},
+  {"id":"editor.settings.motion","shot":"zoom","method":"click","wait":1400},
+  {"label":"拉远","shot":"pull","method":"click","wait":800},
+  {"id":"editor.settings.back","shot":"pull-back","method":"click","wait":730},
+  {"id":"editor.settings.motion","shot":"return","method":"click","wait":730},
+  {"label":"定格放大","shot":"freeze","method":"click","wait":800}
+]

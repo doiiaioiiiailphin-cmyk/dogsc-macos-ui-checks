@@ -1,0 +1,9 @@
+[
+  {"label":"跳过引导","wait":1150,"shot":"initial"},
+  {"id":"editor.canvas.aspect-ratio","shot":"aspect-hover","method":"hover","wait":2750},
+  {"id":"editor.canvas.aspect-ratio","shot":"picker","method":"click","wait":730},
+  {"key":"down","shot":"row","wait":470},
+  {"key":"esc","shot":"close","wait":470},
+  {"key":"tab","shot":"focus","wait":470},
+  {"key":"tab","shot":"next","wait":470}
+]

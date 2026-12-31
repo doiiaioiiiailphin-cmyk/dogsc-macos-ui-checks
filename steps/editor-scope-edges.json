@@ -1,0 +1,14 @@
+[
+  {"label":"跳过引导","wait":1150,"shot":"initial"},
+  {"id":"editor.scene.scope","shot":"open","method":"click","wait":730},
+  {"key":"esc","shot":"closed","wait":470},
+  {"label":"片段 1","shot":"segment","method":"click","wait":800},
+  {"label":"画布","shot":"canvas","method":"click","wait":800},
+  {"id":"editor.settings.layout","shot":"layout","method":"click","wait":730},
+  {"id":"editor.settings.layout","shot":"layout-off","method":"click","wait":730},
+  {"id":"editor.settings.mockup","shot":"device","method":"click","wait":730},
+  {"id":"editor.scene.scope","shot":"detail-menu","method":"click","wait":730},
+  {"key":"esc","shot":"dismiss","wait":470},
+  {"key":"tab","shot":"focus","wait":470},
+  {"key":"tab","shot":"focus-next","wait":470}
+]

@@ -22,7 +22,7 @@ if [[ "$SCENE" == editor* ]]; then
     catalog="$RUNNER_TEMP/Catalog"
     mkdir -p "$catalog"
     for name in Alpha Beta; do
-      ditto "$RUNNER_TEMP/fixtures/DogSC Fixture.dogscproject" "$catalog/$name.dogscproject"
+      ditto "${FIXTURES:-$RUNNER_TEMP/fixtures}/DogSC Fixture.dogscproject" "$catalog/$name.dogscproject"
     done
     defaults write cn.laogou.dogsc cn.laogou.dogsc.projects-folder -string "$catalog"
   fi

@@ -17,7 +17,7 @@ permissions:
 jobs:
   walkthrough:
     runs-on: macos-26
-    timeout-minutes: 28
+    timeout-minutes: 45
     env:
       SCENE: ${{ inputs.scene }}
       THEME: ${{ inputs.appearance }}

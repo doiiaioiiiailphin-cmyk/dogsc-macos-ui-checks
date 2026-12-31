@@ -15,6 +15,16 @@ guard let steps = try JSONSerialization.jsonObject(with:Data(contentsOf:spec)) a
       }) else { exit(2) }
 let pid = dog.processIdentifier
 let app = AXUIElementCreateApplication(pid)
+let deep = ProcessInfo.processInfo.environment["DEEP"] == "1" &&
+    ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true"
+var detailRows = [Map]()
+var sweepSeen = Set<String>()
+var transitions = [Map]()
+var actionNumber = 0
+let cacheURL = out.deletingLastPathComponent().appendingPathComponent("sweep-seen.json")
+if deep, let data = try? Data(contentsOf:cacheURL), let keys = try? JSONDecoder().decode([String].self, from:data) {
+    sweepSeen.formUnion(keys)
+}
 AXUIElementSetMessagingTimeout(app, 1.0)
 func ax(_ e:AXUIElement, _ key:String) -> AnyObject? {
     var value:CFTypeRef?
@@ -58,8 +68,44 @@ struct Node {
 }
 func tree(_ window: String? = nil) -> [Node] {
     var result = [Node]()
+    if deep { detailRows.removeAll(keepingCapacity:true) }
     func inspect(_ e:AXUIElement,_ depth:Int) {
         guard depth <= 40, result.count < 4000 else { return }
+        if deep {
+            let fields = ["AXRole","AXIdentifier","AXTitle","AXDescription","AXValue","AXHelp","AXPosition","AXSize","AXEnabled","AXSelected","AXFocused","AXExpanded","AXMinValue","AXMaxValue","AXChildren"]
+            var values:CFArray?
+            guard AXUIElementCopyMultipleAttributeValues(e,fields as CFArray,[],&values) == .success,
+                  let v = values as? [AnyObject],v.count == fields.count else {return}
+            let role = v[0] as? String ?? "?"
+            guard role != "AXSecureTextField" else {return}
+            var pt = CGPoint.zero, size = CGSize.zero
+            if CFGetTypeID(v[6]) == AXValueGetTypeID(),CFGetTypeID(v[7]) == AXValueGetTypeID() {
+                _ = AXValueGetValue(v[6] as! AXValue,.cgPoint,&pt)
+                _ = AXValueGetValue(v[7] as! AXValue,.cgSize,&size)
+            }
+            guard pt.x.isFinite,pt.y.isFinite,size.width.isFinite,size.height.isFinite else {return}
+            let r = CGRect(origin:pt,size:size)
+            var rec:Map = ["idx":result.count,"depth":depth,"frame":coords(r),"role":role]
+            var labels = [String]()
+            for i in [1,2,3,4,5,8,9,10,11,12,13] {
+                if let s = v[i] as? String, !s.isEmpty {rec[fields[i]] = cleanText(s)}
+                else if let number = v[i] as? NSNumber, number.doubleValue.isFinite {rec[fields[i]]=number}
+                if (2...5).contains(i),let val=rec[fields[i]] {
+                    let label=String(describing:val).replacingOccurrences(of:"\n",with:"\\n")
+                    if !labels.contains(label) { labels.append(label) }
+                }
+            }
+            let n = Node(element:e,depth:depth,role:role,id:v[1] as? String ?? "",labels:labels,rect:r,
+                         enabled:(v[8] as? Bool) ?? true,selected:(v[9] as? Bool) ?? false)
+            if depth == 0, let window = window, !n.matches(window) { return }
+            rec["labels"]=labels
+            rec["enabled"]=n.enabled
+            rec["selected"]=n.selected
+            result.append(n)
+            detailRows.append(rec)
+            for child in v[14] as? [AXUIElement] ?? [] { inspect(child,depth+1) }
+            return
+        }
         let role = ax(e,"AXRole") as? String ?? "?"
         let id = ax(e,"AXIdentifier") as? String ?? ""
         var labels = [String]()
@@ -169,7 +215,7 @@ func saveShot(_ name:String) throws -> Map {
         guard let id = rows[i]["id"] as? NSNumber else { continue }
         let batch = ProcessInfo.processInfo.environment["BATCH"] == "1"
         let width = (rows[i]["box"] as? [Int])?[2] ?? 0
-        let format = batch && width > 1200 ? "jpg" : "png"
+        let format = batch && !deep && width > 1200 ? "jpg" : "png"
         let file = "\(name)-\(id).\(format)"
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath:"/usr/sbin/screencapture")
@@ -180,7 +226,9 @@ func saveShot(_ name:String) throws -> Map {
         if proc.terminationStatus == 0 { rows[i]["file"] = file }
     }
     let nodes = tree()
-    if ProcessInfo.processInfo.environment["BATCH"] != "1" {
+    if deep {
+        try collectStates(name,nodes,rows)
+    } else if ProcessInfo.processInfo.environment["BATCH"] != "1" {
         try write(parameters(nodes,rows),name+".controls.json")
     }
     try nodes.map(\.line).joined(separator:"\n").write(to:out.appendingPathComponent(name+".txt"),atomically:true,encoding:.utf8)
@@ -194,6 +242,74 @@ func hit(_ p:CGPoint) -> Bool {
     if AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(),Float(p.x),Float(p.y),&hit) == .success,
        let h = hit, AXUIElementGetPid(h,&owner) == .success { return owner == pid }
     return false
+}
+// Use only DogSC-owned window numbers. Keep full screenshots for settled
+// states, small lossless regions for the intermediate interaction samples.
+func targetWindow(_ p:CGPoint,_ wins:[Map])->(NSNumber,CGRect)? {
+    for w in wins {
+        guard let b=w["box"] as? [Int],let id=w["id"] as? NSNumber, (w["level"] as? NSNumber)?.intValue != 103 else {continue}
+        let rect=CGRect(x:b[0],y:b[1],width:b[2],height:b[3])
+        if rect.contains(p) { return (id,rect) }
+    }
+    return nil
+}
+func recordFrame(_ stem:String,_ phase:String,_ rect:CGRect,_ at:CGPoint,idx:Int = -1) {
+    guard deep, dog.isActive, !dog.isTerminated, let (id,frame)=targetWindow(at,ownedWindows()) else {return}
+    let area=rect.insetBy(dx:-4,dy:-4).intersection(frame).integral
+    guard area.width>3,area.height>3,area.width<2400,area.height<1500 else {return}
+    let relative=area.offsetBy(dx:-frame.minX,dy:-frame.minY)
+    let scratch=out.appendingPathComponent("sample.tmp.png")
+    let proc=Process()
+    proc.executableURL=URL(fileURLWithPath:"/usr/sbin/screencapture")
+    proc.arguments=["-x","-o","-t","png","-l",id.stringValue,scratch.path]
+    do {
+        try proc.run();proc.waitUntilExit()
+        defer {try? FileManager.default.removeItem(at:scratch)}
+        guard proc.terminationStatus == 0,let src=CGImageSourceCreateWithURL(scratch as CFURL,nil),
+              let image=CGImageSourceCreateImageAtIndex(src,0,nil) else { return }
+        let sx=CGFloat(image.width)/frame.width,sy=CGFloat(image.height)/frame.height
+        guard let sample=image.cropping(to:relative.applying(CGAffineTransform(scaleX:sx,y:sy))),
+              let data=NSBitmapImageRep(cgImage:sample).representation(using:.png, properties:[:]) else {return}
+        let file="state-\(stem)-\(phase).png"
+        try data.write(to:out.appendingPathComponent(file))
+        transitions.append(["step":actionNumber,"file":file,"idx":idx,"phase":phase,"box":coords(area),"target":coords(rect)])
+    } catch {print("sample unavailable",stem)}
+}
+func collectStates(_ name:String,_ nodes:[Node],_ windows:[Map]) throws {
+    let relevant=Set(["AXButton","AXRadioButton","AXMenuButton","AXCheckBox","AXPopUpButton","AXSwitch","AXSlider","AXTextField","AXComboBox","AXDisclosureTriangle","AXLink","AXColorWell","AXIncrementor"])
+    let snapshot=detailRows
+    var records=snapshot
+    var work=[(Int,Node,String)]()
+    let top=windows.first(where:{($0["level"] as? NSNumber)?.intValue != 103})?["id"] as? NSNumber
+    for (index,n) in nodes.enumerated() where n.rect.width>2 && n.rect.height>2 {
+        let p=CGPoint(x:n.rect.midX,y:n.rect.midY)
+        guard let (id,frame)=targetWindow(p,windows),id==top,frame.intersection(n.rect).width >= n.rect.width*0.8 else {continue}
+        let base=n.id.isEmpty ? (n.labels.first ?? "") : n.id
+        let link=base.replacingOccurrences(of:"[0-9a-fA-F]{8}-[0-9a-fA-F-]{27}",with:"#",options:.regularExpression)
+        let state=(n.selected ? "on":"off") + (n.enabled ? "":"disabled")
+        let signature="\(n.role)|\(link)|\(state)|\(Int(n.rect.width))x\(Int(n.rect.height))"
+        if !base.isEmpty && sweepSeen.insert("font:"+signature).inserted {
+            let style=textStyle(n)
+            if !style.isEmpty { records[index]["typeStyle"]=style }
+        }
+        guard n.enabled, !base.isEmpty, (relevant.contains(n.role) || (n.role=="AXUnknown" && !n.id.isEmpty)),
+              n.rect.width<700,n.rect.height<230, !sweepSeen.contains(signature) else {continue}
+        work.append((index,n,signature))
+    }
+    try write(["windows":windows,"controls":records],name+".controls.json")
+    for (index,n,sig) in work {
+        if sweepSeen.contains(sig) {continue}
+        let p=CGPoint(x:n.rect.midX,y:n.rect.midY)
+        guard hit(p),targetWindow(p,ownedWindows())?.0==top else {continue}
+        CGWarpMouseCursorPosition(p)
+        guard mouse(p,"move")=="ok" else {continue}
+        pause(210)
+        let count=transitions.count
+        recordFrame("\(name)-\(index)","hover",n.rect,p,idx:index)
+        if transitions.count>count {sweepSeen.insert(sig)}
+    }
+    try write(transitions,"interactions.json")
+    try JSONEncoder().encode(Array(sweepSeen)).write(to:cacheURL)
 }
 func mouse(_ p:CGPoint, _ method:String, _ delta:Int32 = 0) -> String {
     guard hit(p) else { return "not-owned-or-inactive" }
@@ -217,7 +333,10 @@ func mouse(_ p:CGPoint, _ method:String, _ delta:Int32 = 0) -> String {
         let right = method == "right"
         for count in 1...(method == "double" ? 2 : 1) {
             point(right ? .rightMouseDown : .leftMouseDown,Int64(count))
-            pause(50)
+            if deep && method=="click" {
+                pause(100)
+                recordFrame("step-\(actionNumber)","pressed",CGRect(x:p.x-115,y:p.y-32,width:230,height:64),p)
+            } else { pause(50) }
             point(right ? .rightMouseUp : .leftMouseUp,Int64(count))
             pause(35)
         }
@@ -397,10 +516,12 @@ func perform(_ s:Map) -> String {
 }
 var report = [Map]()
 for (index,step) in steps.enumerated() {
+    actionNumber=index
     let start = ProcessInfo.processInfo.systemUptime
     var info:Map = ["step":index,"state":perform(step)]
     pause(step["wait"] as? Int ?? 450)
     if let name = step["shot"] as? String { info.merge(try saveShot(name)) { _,new in new } }
+    else if deep { info.merge(try saveShot("step-\(index)")) { _,new in new } }
     info["ms"] = Int((ProcessInfo.processInfo.systemUptime-start)*1000)
     print(info)
     report.append(info)

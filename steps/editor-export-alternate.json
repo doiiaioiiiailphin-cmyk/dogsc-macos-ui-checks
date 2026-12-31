@@ -1,0 +1,9 @@
+[
+  {"label":"跳过引导","wait":1150,"shot":"initial"},
+  {"label":"导出","shot":"video","method":"click","wait":1550},
+  {"label":"仅声音、剪辑后的混音 · M4A","shot":"audio","method":"click","wait":1100},
+  {"label":"视频、画面和混音 · MP4","shot":"video-return","method":"click","wait":800},
+  {"label":"更改文件名","shot":"rename","method":"click","wait":800},
+  {"key":"esc","shot":"back","wait":470},
+  {"key":"esc","shot":"cancel","wait":470}
+]

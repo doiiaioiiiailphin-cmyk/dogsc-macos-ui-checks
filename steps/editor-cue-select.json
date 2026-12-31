@@ -1,0 +1,8 @@
+[
+  {"label":"跳过引导","wait":1150,"shot":"initial"},
+  {"id":"editor.library.字幕","wait":770,"shot":"captions"},
+  {"window":"cn.laogou.dogsc.editor-window","click":[211,810],"wait":800,"shot":"caption-selected"},
+  {"label":"粗体","shot":"bold","method":"click","wait":800},
+  {"label":"恢复全片字幕样式","shot":"restore","method":"click","wait":800},
+  {"key":"tab","shot":"focus","wait":470}
+]

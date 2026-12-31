@@ -3,7 +3,27 @@
 # the signed test application's own windows, using a fresh synthetic project.
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && -n "$RUNNER_TEMP" ]]
+if [[ "$SCENE" == batch-detail-* ]]; then
+  export DEEP=1
+  SCENE="batch-${SCENE#batch-detail-}"
+fi
 case "$SCENE" in
+  batch-variants) scenes="scope-pair scope-edges ratio-tag export-alternate cue-select zoom-back" ;;
+  batch-chrome) scenes="welcome recorder settings settings-more settings-ai" ;;
+  batch-projects) scenes="library-actions library-folders library-measure library-flow" ;;
+  batch-sound) scenes="programme audio-options soundroom keys cue-sound" ;;
+  batch-clips) scenes="segment segment-more segment-frame segment-retry freeze-retry" ;;
+  batch-pictures) scenes="camera-layout camera-more video-layout layer-detail" ;;
+  batch-writing) scenes="titles title-detail title-retry cues caption-style" ;;
+  batch-scenes) scenes="inspector properties pointer crop" ;;
+  batch-stage) scenes="opening-options open-cards opening-legacy plates moving-backgrounds" ;;
+  batch-tracks) scenes="timeline-context timeline-context-more timeline-layer track-states" ;;
+  batch-grouping) scenes="attributes select-range clip fold-group" ;;
+  batch-actions) scenes="tools tools-more presets export delivery" ;;
+  batch-shelf) scenes="library media-folders media-detail tour" ;;
+  batch-motion) scenes="motion-detail motion-inspector pose perspective" ;;
+  batch-lens) scenes="zoom shot-pace effect-coverage optics zoom-retry" ;;
+  batch-scale) scenes="parameters details overview sizes gesture-smoke search-controls" ;;
   batch-tags)
     # AppKit can reuse the first help-tag window indefinitely on a runner.
     # Use exactly one hovered control per app launch.
@@ -30,9 +50,15 @@ bash upstream.sh
 fail=0
 for name in $scenes; do
   export SCENE="editor-$name"
+  case "$name" in
+    welcome|recorder|settings|settings-more|settings-ai|library-actions|library-folders|library-measure)
+      export SCENE="$name" ;;
+  esac
   export FIXTURES="$RUNNER_TEMP/case-$name"
   [[ -f "steps/$SCENE.json" ]]
-  bash fixtures/make-fixture.sh "$RUNNER_TEMP/source" "$FIXTURES"
+  if [[ "$SCENE" == editor-* ]]; then
+    bash fixtures/make-fixture.sh "$RUNNER_TEMP/source" "$FIXTURES"
+  fi
   echo "::group::$name"
   if ! bash drive.sh; then fail=1; fi
   echo "::endgroup::"
