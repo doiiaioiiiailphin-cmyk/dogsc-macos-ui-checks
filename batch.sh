@@ -4,6 +4,7 @@
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && -n "$RUNNER_TEMP" ]]
 case "$SCENE" in
+  batch-retry) scenes="zoom-retry freeze-retry title-retry segment-retry tips-retry" ;;
   batch-menus) scenes="tools tools-more presets export delivery hints" ;;
   batch-timeline) scenes="timeline-context timeline-context-more timeline-layer clip fold-group track-states attributes keys" ;;
   batch-library) scenes="library media-folders media-detail titles title-detail cues cue-sound caption-style" ;;

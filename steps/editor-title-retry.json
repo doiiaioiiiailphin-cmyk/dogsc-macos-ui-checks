@@ -1,0 +1,9 @@
+[
+ {"label":"跳过引导","wait":1160},
+ {"window":"cn.laogou.dogsc.editor-window","id":"editor.library.标题","shot":"overview","wait":850},
+ {"window":"cn.laogou.dogsc.editor-window","label":"添加标题 醒目","wait":810,"shot":"title"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1790,386,1760],"wait":820},
+ {"id":"editor.title.text","method":"click","wait":900,"shot":"edit"},
+ {"key":"esc","wait":620},
+ {"label":"选择文字颜色","method":"click","wait":900,"shot":"palette"}
+]

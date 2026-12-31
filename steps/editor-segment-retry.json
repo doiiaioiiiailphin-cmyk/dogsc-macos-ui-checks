@@ -1,0 +1,18 @@
+[
+ {"label":"跳过引导","wait":850},
+ {"label":"片段 1","wait":900,"shot":"first"},
+ {"label":"详情","wait":850,"shot":"expanded","method":"click"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,-1120],"wait":720,"shot":"expanded-end"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,1800],"wait":680,"shot":"expanded-top"},
+ {"window":"cn.laogou.dogsc.editor-window","click":[1725,204],"wait":830,"shot":"recording"},
+ {"key":"esc","wait":655,"shot":"back"},
+ {"label":"画布","wait":850,"shot":"canvas","method":"click"},
+ {"label":"片段","wait":850,"shot":"clip","method":"click"},
+ {"id":"editor.settings.screenEffects","wait":1520,"shot":"segment-effect","method":"click"},
+ {"id":"editor.motion.texture.crt","wait":850,"shot":"segment-crt","method":"click"},
+ {"id":"editor.segment.back","wait":850,"shot":"segment-return","method":"click"},
+ {"label":"片段 3","wait":800,"shot":"third"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,-1120],"wait":700,"shot":"third-end"},
+ {"id":"editor.timeline.freeze","wait":1000,"shot":"freeze"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1775,490,-1120],"wait":810,"shot":"freeze-end"}
+]

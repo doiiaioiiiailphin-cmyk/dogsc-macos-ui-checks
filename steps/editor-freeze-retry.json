@@ -1,0 +1,7 @@
+[
+ {"label":"跳过引导","wait":1160},
+ {"id":"editor.settings.motion","method":"click","wait":1640,"shot":"home"},
+ {"label":"定格放大","method":"click","wait":900,"shot":"freeze"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1790,386,1760],"wait":820},
+ {"id":"editor.settings.back","method":"click","wait":900,"shot":"back"}
+]

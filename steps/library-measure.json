@@ -1,0 +1,13 @@
+[
+ {"label":"项目库","wait":1150},
+ {"id":"library.newFolder","wait":1140,"shot":"empty"},
+ {"window":"cn.laogou.dogsc.library","move":[540,270],"wait":1710,"shot":"sticker-tip"},
+ {"window":"cn.laogou.dogsc.library","move":[219,455],"wait":780,"shot":"on-hover"},
+ {"window":"cn.laogou.dogsc.library","click":[219,455],"wait":730,"shot":"off-hover"},
+ {"window":"cn.laogou.dogsc.library","move":[429,208],"wait":660,"shot":"off"},
+ {"window":"cn.laogou.dogsc.library","click":[516,192],"wait":460},
+ {"key":"s","shot":"search-text"},
+ {"label":"我的图片","shot":"custom"},
+ {"label":"整面封面","shot":"fill"},
+ {"key":"esc"}
+]
