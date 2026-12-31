@@ -4,6 +4,15 @@
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && -n "$RUNNER_TEMP" ]]
 case "$SCENE" in
+  batch-tags)
+    # AppKit can reuse the first help-tag window indefinitely on a runner.
+    # Use exactly one hovered control per app launch.
+    scenes=""
+    for i in $(seq 1 25); do
+      jq --argjson i "$i" '[.[0], .[$i]]' steps/editor-help-tags.json >"steps/editor-help-$i.json"
+      scenes="$scenes help-$i"
+    done
+    ;;
   batch-retry) scenes="zoom-retry freeze-retry title-retry segment-retry tips-retry" ;;
   batch-menus) scenes="tools tools-more presets export delivery hints" ;;
   batch-timeline) scenes="timeline-context timeline-context-more timeline-layer clip fold-group track-states attributes keys" ;;
