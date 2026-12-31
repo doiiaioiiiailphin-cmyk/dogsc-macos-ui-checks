@@ -7,7 +7,15 @@ if [[ "$SCENE" == batch-detail-* ]]; then
   export DEEP=1
   SCENE="batch-${SCENE#batch-detail-}"
 fi
+if [[ "$SCENE" == batch-popup-* ]]; then export POPUPS=1; fi
 case "$SCENE" in
+  batch-popup-library) scenes="library-actions library-folders library-measure library-badges library-flow" ;;
+  batch-popup-state) scenes="welcome settings settings-more quality-compact focus-choices scope-pair export-alternate" ;;
+  batch-popup-studio) scenes="tools tools-more delivery export presets" ;;
+  batch-popup-track) scenes="attributes timeline-context timeline-context-more timeline-layer track-states fold-group clip select-range" ;;
+  batch-popup-style) scenes="search-controls camera-layout layer-detail motion-detail caption-style title-detail titles cues title-retry" ;;
+  batch-popup-edit) scenes="scope-edges crop keys audio-options programme segment-frame ratio-tag" ;;
+  batch-popup-side) scenes="library media-detail media-folders tour english" ;;
   batch-compact) scenes="quality-compact metadata-focus" ;;
   batch-variants) scenes="scope-pair scope-edges ratio-tag export-alternate cue-select zoom-back" ;;
   batch-focus) scenes="library-badges focus-rail focus-choices scope-pair export-alternate" ;;

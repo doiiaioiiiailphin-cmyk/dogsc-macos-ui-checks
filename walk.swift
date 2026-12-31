@@ -253,11 +253,12 @@ func targetWindow(_ p:CGPoint,_ wins:[Map])->(NSNumber,CGRect)? {
     }
     return nil
 }
+let popupPass = ProcessInfo.processInfo.environment["POPUPS"] == "1"
 func recordFrame(_ stem:String,_ phase:String,_ rect:CGRect,_ at:CGPoint,idx:Int = -1) {
-    guard deep, dog.isActive, !dog.isTerminated, let (id,frame)=targetWindow(at,ownedWindows()) else {return}
+    let surfaces=ownedWindows()
+    guard deep, dog.isActive, !dog.isTerminated, let (id,frame)=targetWindow(at,surfaces) else {return}
     let area=rect.insetBy(dx:-4,dy:-4).intersection(frame).integral
     guard area.width>3,area.height>3,area.width<2400,area.height<1500 else {return}
-    let relative=area.offsetBy(dx:-frame.minX,dy:-frame.minY)
     let scratch=out.appendingPathComponent("sample.tmp.png")
     let proc=Process()
     proc.executableURL=URL(fileURLWithPath:"/usr/sbin/screencapture")
@@ -267,12 +268,24 @@ func recordFrame(_ stem:String,_ phase:String,_ rect:CGRect,_ at:CGPoint,idx:Int
         defer {try? FileManager.default.removeItem(at:scratch)}
         guard proc.terminationStatus == 0,let src=CGImageSourceCreateWithURL(scratch as CFURL,nil),
               let image=CGImageSourceCreateImageAtIndex(src,0,nil) else { return }
-        let sx=CGFloat(image.width)/frame.width,sy=CGFloat(image.height)/frame.height
+        // A sheet or popover captured with -l can include the entire owning
+        // window. Locate that surface in the same DogSC PID before cropping.
+        var basis=frame
+        if CGFloat(image.width) != frame.width || CGFloat(image.height) != frame.height {
+            for item in surfaces {
+                guard let b=item["box"] as? [Int], b[2]==image.width, b[3]==image.height else {continue}
+                let candidate=CGRect(x:b[0],y:b[1],width:b[2],height:b[3])
+                if candidate.contains(area) { basis=candidate;break }
+            }
+        }
+        let sx=CGFloat(image.width)/basis.width,sy=CGFloat(image.height)/basis.height
+        guard abs(sx-sy)<0.01 && (abs(sx-1)<0.01 || abs(sx-2)<0.01) else {return}
+        let relative=area.offsetBy(dx:-basis.minX,dy:-basis.minY)
         guard let sample=image.cropping(to:relative.applying(CGAffineTransform(scaleX:sx,y:sy))),
               let data=NSBitmapImageRep(cgImage:sample).representation(using:.png, properties:[:]) else {return}
         let file="state-\(stem)-\(phase).png"
         try data.write(to:out.appendingPathComponent(file))
-        transitions.append(["step":actionNumber,"file":file,"idx":idx,"phase":phase,"box":coords(area),"target":coords(rect)])
+        transitions.append(["step":actionNumber,"file":file,"idx":idx,"phase":phase,"basis":coords(basis),"box":coords(area),"target":coords(rect)])
     } catch {print("sample unavailable",stem)}
 }
 func collectStates(_ name:String,_ nodes:[Node],_ windows:[Map]) throws {
@@ -297,6 +310,10 @@ func collectStates(_ name:String,_ nodes:[Node],_ windows:[Map]) throws {
         work.append((index,n,signature))
     }
     try write(["windows":windows,"controls":records],name+".controls.json")
+    if popupPass && windows.filter({ ($0["level"] as? NSNumber)?.intValue != 103 }).count<2 {
+        try write(transitions,"interactions.json")
+        return
+    }
     for (index,n,sig) in work {
         if sweepSeen.contains(sig) {continue}
         let p=CGPoint(x:n.rect.midX,y:n.rect.midY)
