@@ -8,6 +8,7 @@ if [[ "$SCENE" == batch-detail-* ]]; then
   SCENE="batch-${SCENE#batch-detail-}"
 fi
 case "$SCENE" in
+  batch-compact) scenes="quality-compact metadata-focus" ;;
   batch-variants) scenes="scope-pair scope-edges ratio-tag export-alternate cue-select zoom-back" ;;
   batch-focus) scenes="library-badges focus-rail focus-choices scope-pair export-alternate" ;;
   batch-chrome) scenes="welcome recorder settings settings-more settings-ai" ;;

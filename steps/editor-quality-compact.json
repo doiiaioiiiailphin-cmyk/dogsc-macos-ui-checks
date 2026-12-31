@@ -1,0 +1,20 @@
+[
+  {"label":"跳过引导","wait":870,"shot":"start"},
+  {"label":"流畅","method":"click","shot":"quality-low","wait":720},
+  {"label":"原画","method":"hover","shot":"full-hover","wait":1800},
+  {"label":"原画","method":"click","shot":"quality-full","wait":720},
+  {"window":"cn.laogou.dogsc.editor-window","resize":[1180,700],"wait":1360,"shot":"width-1180"},
+  {"label":"预览质量","method":"click","shot":"quality-menu","wait":720},
+  {"label":"流畅","method":"click","shot":"select-low","wait":720},
+  {"label":"预览质量","method":"click","shot":"quality-menu-low","wait":720},
+  {"key":"esc","shot":"close-menu","wait":420},
+  {"window":"cn.laogou.dogsc.editor-window","resize":[1050,698],"wait":1360,"shot":"width-1050"},
+  {"label":"预览质量","method":"click","shot":"quality-open-small","wait":720},
+  {"label":"原画","method":"click","shot":"select-high","wait":720},
+  {"window":"cn.laogou.dogsc.editor-window","resize":[840,600],"wait":1360,"shot":"width-840"},
+  {"label":"预览质量","method":"hover","shot":"compact-tip","wait":1720},
+  {"label":"预览质量","method":"click","shot":"open-compact","wait":720},
+  {"key":"down","shot":"key-choice","wait":430},
+  {"key":"esc","wait":550},
+  {"window":"cn.laogou.dogsc.editor-window","resize":[1280,720],"wait":1360,"shot":"width-1280"}
+]

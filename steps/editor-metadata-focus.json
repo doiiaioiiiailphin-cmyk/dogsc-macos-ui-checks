@@ -1,0 +1,16 @@
+[
+  {"label":"跳过引导","wait":870,"shot":"start"},
+  {"id":"editor.settings.mockup","method":"click","wait":750,"shot":"mockup"},
+  {"label":"macOS 窗口","method":"click","shot":"win","wait":720},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1784,507,-220],"wait":640,"shot":"win-lower"},
+  {"label":"窗口标题","method":"hover","shot":"win-tip","wait":1730},
+  {"label":"窗口标题","method":"click","shot":"win-focus","wait":720},
+  {"key":"esc","wait":550,"shot":"win-cancel"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1784,507,1200],"wait":640,"shot":"win-top"},
+  {"label":"浏览器","method":"click","shot":"browser","wait":720},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1784,507,-220],"wait":640,"shot":"browser-lower"},
+  {"label":"网址或文字","method":"hover","shot":"browser-tip","wait":1730},
+  {"label":"网址或文字","method":"click","shot":"browser-focus","wait":720},
+  {"key":"esc","wait":550,"shot":"browser-cancel"},
+  {"window":"cn.laogou.dogsc.editor-window","scroll":[1784,507,1200],"wait":640,"shot":"browser-top"}
+]
