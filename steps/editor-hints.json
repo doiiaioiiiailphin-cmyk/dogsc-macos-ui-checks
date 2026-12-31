@@ -1,0 +1,21 @@
+[
+ {"label": "跳过引导", "wait": 950},
+ {"id": "editor.recorder", "method": "move", "wait": 1230, "shot": "recorder"},
+ {"id": "editor.project.menu", "method": "move", "wait": 1230, "shot": "project-menu"},
+ {"id": "editor.project.pencil", "method": "move", "wait": 1230, "shot": "project-pencil"},
+ {"id": "editor.scene-presets", "method": "move", "wait": 1230, "shot": "scene-presets"},
+ {"id": "editor.export.preferences", "method": "move", "wait": 1230, "shot": "export-preferences"},
+ {"id": "editor.canvas.aspect-ratio", "method": "move", "wait": 1230, "shot": "canvas-aspect-ratio"},
+ {"id": "editor.crop.begin", "method": "move", "wait": 1230, "shot": "crop-begin"},
+ {"id": "editor.monitor.grid", "method": "move", "wait": 1230, "shot": "monitor-grid"},
+ {"id": "editor.monitor.speed", "method": "move", "wait": 1230, "shot": "monitor-speed"},
+ {"id": "editor.timeline.add", "method": "move", "wait": 1230, "shot": "timeline-add"},
+ {"id": "editor.timeline.markers", "method": "move", "wait": 1230, "shot": "timeline-markers"},
+ {"id": "editor.timeline.keyboard", "method": "move", "wait": 1230, "shot": "timeline-keyboard"},
+ {"id": "editor.timeline.voiceover", "method": "move", "wait": 1230, "shot": "timeline-voiceover"},
+ {"label": "最近项目", "method": "move", "wait": 1290, "shot": "recent"},
+ {"label": "播放", "method": "move", "wait": 1290, "shot": "play"},
+ {"label": "导出", "method": "move", "wait": 1290, "shot": "export"},
+ {"label": "添加到画面", "method": "move", "wait": 1290, "shot": "add"},
+ {"label": "显示轨道", "method": "move", "wait": 1290, "shot": "tracks"}
+]

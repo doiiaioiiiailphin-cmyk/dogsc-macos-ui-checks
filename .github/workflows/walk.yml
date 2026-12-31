@@ -17,7 +17,7 @@ permissions:
 jobs:
   walkthrough:
     runs-on: macos-26
-    timeout-minutes: 14
+    timeout-minutes: 28
     env:
       SCENE: ${{ inputs.scene }}
       THEME: ${{ inputs.appearance }}
@@ -28,7 +28,7 @@ jobs:
       - name: Check test driver
         run: |
           set -euo pipefail
-          [[ "$SCENE" =~ ^[a-z0-9-]+$ && -f "steps/$SCENE.json" ]]
+          [[ "$SCENE" =~ ^[a-z0-9-]+$ && ( -f "steps/$SCENE.json" || "$SCENE" == batch-* ) ]]
           [[ "$THEME" == light || "$THEME" == dark ]]
           mkdir "$RUNNER_TEMP/evidence"
           test "$(uname -m)" = arm64
@@ -49,7 +49,8 @@ jobs:
         continue-on-error: true
         run: xcrun swiftc -swift-version 5 -parse-as-library -O -target arm64-apple-macosx14.2 capture/Clip.swift -o "$RUNNER_TEMP/clip"
       - name: Native application windows and accessibility
-        run: bash drive.sh
+        run: |
+          if [[ "$SCENE" == batch-* ]]; then bash batch.sh; else bash drive.sh; fi
       - name: Save UI evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

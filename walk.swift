@@ -167,17 +167,22 @@ func saveShot(_ name:String) throws -> Map {
     var rows = ownedWindows()
     for i in rows.indices {
         guard let id = rows[i]["id"] as? NSNumber else { continue }
-        let file = "\(name)-\(id).png"
+        let batch = ProcessInfo.processInfo.environment["BATCH"] == "1"
+        let width = (rows[i]["box"] as? [Int])?[2] ?? 0
+        let format = batch && width > 1200 ? "jpg" : "png"
+        let file = "\(name)-\(id).\(format)"
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath:"/usr/sbin/screencapture")
-        proc.arguments = ["-x","-o","-l",id.stringValue,out.appendingPathComponent(file).path]
+        proc.arguments = ["-x","-o","-t",format,"-l",id.stringValue,out.appendingPathComponent(file).path]
         try proc.run()
         proc.waitUntilExit()
         rows[i]["status"] = proc.terminationStatus
         if proc.terminationStatus == 0 { rows[i]["file"] = file }
     }
     let nodes = tree()
-    try write(parameters(nodes,rows),name+".controls.json")
+    if ProcessInfo.processInfo.environment["BATCH"] != "1" {
+        try write(parameters(nodes,rows),name+".controls.json")
+    }
     try nodes.map(\.line).joined(separator:"\n").write(to:out.appendingPathComponent(name+".txt"),atomically:true,encoding:.utf8)
     let metadata:Map = ["windows":rows,"nodes":nodes.count,"active":dog.isActive]
     try write(metadata,name+".json")
@@ -389,4 +394,9 @@ for (index,step) in steps.enumerated() {
     report.append(info)
     try write(report,"steps.json")
     if dog.isTerminated { break }
+}
+if ProcessInfo.processInfo.environment["BATCH"] == "1",
+   let tmp = ProcessInfo.processInfo.environment["RUNNER_TEMP"],
+   dog.bundleURL?.resolvingSymlinksInPath().path == URL(fileURLWithPath: tmp + "/DogSC.app").resolvingSymlinksInPath().path {
+    dog.forceTerminate()
 }

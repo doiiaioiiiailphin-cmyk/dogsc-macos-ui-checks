@@ -21,12 +21,17 @@ trap cleanup EXIT
 target="$(uname -m)-apple-macosx14.0"
 # Compile the original model as a separate local module. This does not touch
 # Package.swift, .build or the app, and does not resolve SwiftPM packages.
+if [[ "${BATCH:-}" == 1 && -x "$RUNNER_TEMP/fixture-bin" ]]; then
+    cp "$RUNNER_TEMP/fixture-bin" "$tmp/fixture"
+else
 xcrun swiftc -target "$target" -swift-version 6 -package-name DogSC -parse-as-library \
     -module-name RecorderCore -emit-library -static -emit-module \
     -emit-module-path "$tmp/RecorderCore.swiftmodule" -o "$tmp/libRecorderCore.a" \
     "$src"/Sources/RecorderCore/*.swift
 xcrun swiftc -target "$target" -swift-version 5 -parse-as-library \
     -I "$tmp" -L "$tmp" -lRecorderCore "$here/Fixture.swift" -o "$tmp/fixture"
+if [[ "${BATCH:-}" == 1 ]]; then cp "$tmp/fixture" "$RUNNER_TEMP/fixture-bin"; fi
+fi
 if [[ "${SCENE:-}" == editor-layer-detail ]]; then
     DOGSC_STICKER_FIXTURE=1 "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
 elif [[ "${SCENE:-}" == editor-motion-detail || "${SCENE:-}" == editor-motion-inspector ]]; then

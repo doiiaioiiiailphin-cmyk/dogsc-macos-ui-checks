@@ -18,7 +18,7 @@ if [[ "$SCENE" == opening || "$SCENE" == *-animation ]]; then
   bash motion.sh
 fi
 if [[ "$SCENE" == editor* ]]; then
-  open -n -a "$app" "$RUNNER_TEMP/fixtures/DogSC Fixture.dogscproject"
+  open -n -a "$app" "${FIXTURES:-$RUNNER_TEMP/fixtures}/DogSC Fixture.dogscproject"
   sleep 7
 else
   open -n "$app"
