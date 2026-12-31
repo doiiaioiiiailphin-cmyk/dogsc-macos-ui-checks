@@ -13,6 +13,34 @@ done
 xcodebuild -version
 xcrun swift --version
 case "$CASE" in
+  UpdateViews)
+    pkg="$RUNNER_TEMP/package"
+    mkdir -p "$pkg"
+    git -C "$src" archive HEAD | tar -xf - -C "$pkg"
+    mkdir -p "$pkg/Tests/DogSCAppTests"
+    cp tests/LayoutProbe.swift "$pkg/Tests/DogSCAppTests/"
+    export DOGSC_TEST_APPEARANCE="$THEME"
+    xcrun swiftc -swift-version 5 capture/Display.swift -o "$RUNNER_TEMP/size"
+    "$RUNNER_TEMP/size" --hold 1650 > "$out/display.json" &
+    display_pid=$!
+    trap 'kill "$display_pid" 2>/dev/null || true' EXIT
+    for CASE in UpdateViews AssistantViews AssistantHistoryViews RecorderCardViews; do
+      export CASE
+      export DOGSC_UI_OUT="$out/$CASE"
+      mkdir -p "$DOGSC_UI_OUT"
+      cp "tests/$CASE.swift" "$pkg/Tests/DogSCAppTests/Scenario.swift"
+      if xcrun swift build --package-path "$pkg" --build-tests --disable-automatic-resolution --jobs 3 -Xswiftc -gnone && bash ui-bundle.sh; then
+        echo "$CASE ok" >> "$out/suites.txt"
+      else
+        echo "$CASE failed" >> "$out/suites.txt"
+      fi
+    done
+    diff -qr "$src/Sources" "$pkg/Sources"
+    diff -qr "$src/Resources" "$pkg/Resources"
+    cmp "$src/Package.swift" "$pkg/Package.swift"
+    cat "$out/suites.txt"
+    ! grep -q failed "$out/suites.txt" || exit 1
+    ;;
   widgets)
     bash capture/attribute-checkbox.sh "$src" "$out/checkbox"
     bash capture/small-button.sh "$src" "$out/small"
