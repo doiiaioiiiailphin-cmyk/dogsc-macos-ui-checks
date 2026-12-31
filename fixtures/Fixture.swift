@@ -14,9 +14,10 @@ private struct Failure: LocalizedError {
 
 @main
 private enum Fixture {
-    static let width = 1280, height = 720, fps = 30, seconds = 9
-    static let cuts: [Int] = [0, 54, 153, 216, 270]
-    static let movieLength = CMTime(value: 9, timescale: 1)
+    static let pairedScope = ProcessInfo.processInfo.environment["SCENE"] == "editor-scope-pair"
+    static let width = 1280, height = 720, fps = 30, seconds = pairedScope ? 18 : 9
+    static let cuts: [Int] = pairedScope ? [0, 462, 540] : [0, 54, 153, 216, 270]
+    static let movieLength = CMTime(value: CMTimeValue(seconds), timescale: 1)
     static let base = "DogSC Fixture"
     static let videoPath = "media/screen-0001.mp4"
     static let pointerPath = "events/pointer.jsonl"
@@ -230,7 +231,7 @@ private enum Fixture {
         }
         try pointerData.write(to: eventsURL, options: .atomic)
         let lines = try Data(contentsOf: eventsURL).split(separator: 10)
-        guard lines.count == 540 else { throw Failure("Unexpected pointer count") }
+        guard lines.count == seconds * 60 else { throw Failure("Unexpected pointer count") }
         for line in lines { _ = try decoder.decode(PointerEventRecord.self, from: Data(line)) }
 
         let segments = zip(cuts, cuts.dropFirst()).map { a, b in
@@ -279,6 +280,15 @@ private enum Fixture {
                                         camera: camera,
                                         pointerEvents: ProjectMediaReference(relativePath: pointerPath))
         )
+        if pairedScope {
+            var paired = segments
+            var style = SegmentSceneStyle(project: project)
+            style.canvas.padding = 100
+            style.canvas.cornerRadius = 0
+            style.canvas.screenFrame = .browserLight
+            paired[0].sceneStyle = style
+            project.timeline.sourceSequence = .edited(paired)
+        }
         if fixtureKeys { project.timeline.showsKeyboardHints = true }
         if ProcessInfo.processInfo.environment["DOGSC_LEGACY_FIXTURE"] == "1" {
             project.openingSequence = OpeningSequence(isEnabled: true, preset: .light3D, duration: 1.5)
@@ -292,7 +302,7 @@ private enum Fixture {
         let copy = try decoder.decode(RecorderProject.self, from: Data(contentsOf: projectURL))
         try ProjectValidator.validate(copy)
         guard copy.version == 28, case let .edited(seq) = copy.timeline.sourceSequence,
-              seq.count == 4, copy.timeline.subtitleCues == captions, copy.timeline.stickerClips == stickers,
+              seq.count == cuts.count - 1, copy.timeline.subtitleCues == captions, copy.timeline.stickerClips == stickers,
               copy.timeline.animationClips == animations, copy.timeline.videoClips == videos, copy.media?.camera == camera,
               copy.media?.screen.relativePath == videoPath, copy.media?.pointerEvents?.relativePath == pointerPath
         else { throw Failure("Native RecorderCore round trip failed") }

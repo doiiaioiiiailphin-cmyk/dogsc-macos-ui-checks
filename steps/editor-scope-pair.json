@@ -1,0 +1,13 @@
+[
+  {"label":"跳过引导","wait":1080,"shot":"overview"},
+  {"id":"editor.scene.scope","method":"hover","wait":260,"shot":"over"},
+  {"id":"editor.scene.scope","method":"hover","wait":2420,"shot":"hint"},
+  {"id":"editor.scene.scope","method":"click","wait":780,"shot":"menu"},
+  {"key":"esc","wait":500},
+  {"label":"片段 1","wait":780,"shot":"selected"},
+  {"label":"画布","method":"click","wait":730,"shot":"canvas"},
+  {"id":"editor.scene.scope","method":"hover","wait":2350,"shot":"canvas-hint"},
+  {"id":"editor.scene.scope","method":"click","wait":780,"shot":"canvas-menu"},
+  {"label":"恢复继承","window":"editor.popover","method":"click","wait":780,"shot":"reset"},
+  {"id":"editor.scene.scope","method":"click","wait":770,"shot":"inherited-menu"}
+]
