@@ -9,6 +9,7 @@ if [[ "$SCENE" == batch-detail-* ]]; then
 fi
 case "$SCENE" in
   batch-variants) scenes="scope-pair scope-edges ratio-tag export-alternate cue-select zoom-back" ;;
+  batch-focus) scenes="library-badges focus-rail focus-choices scope-pair export-alternate" ;;
   batch-chrome) scenes="welcome recorder settings settings-more settings-ai" ;;
   batch-projects) scenes="library-actions library-folders library-measure library-flow" ;;
   batch-sound) scenes="programme audio-options soundroom keys cue-sound" ;;
@@ -51,7 +52,7 @@ fail=0
 for name in $scenes; do
   export SCENE="editor-$name"
   case "$name" in
-    welcome|recorder|settings|settings-more|settings-ai|library-actions|library-folders|library-measure)
+    welcome|recorder|settings|settings-more|settings-ai|library-badges|library-actions|library-folders|library-measure)
       export SCENE="$name" ;;
   esac
   export FIXTURES="$RUNNER_TEMP/case-$name"

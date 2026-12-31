@@ -112,6 +112,7 @@ final class RecorderViews: XCTestCase {
             }
             let current = store.string(forKey: key)
             XCTAssertEqual(current, mode.rawValue)
+            if !screenReady { try await inspectStates(owner.window, "bar-" + name, model, folder) }
             for menu in menus where !screenReady || menu == "destination" {
                 let suffix = screenReady ? "-ready" : ""
                 try await popover(owner.window, menu, "menu-" + name + "-" + menu + suffix, model, folder)
@@ -512,6 +513,35 @@ final class RecorderViews: XCTestCase {
         try await Task.sleep(for: .milliseconds(milliseconds))
     }
 
+    // Only move within the disposable runner's own test surfaces. Exercise
+    // the SwiftUI press binding without triggering any capture or picker.
+    @MainActor
+    private func inspectStates(_ panel:NSWindow,_ name:String,_ model:AppModel,_ folder:URL) async throws {
+        guard ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true",
+              let root=panel.contentView, panel.isVisible, model.recordingRuns.active == nil,
+              let screen=NSScreen.screens.first else {return}
+        let controls = allViews(root).compactMap { $0 as? RecorderMenuButtonNSView }
+        let origin=NSEvent.mouseLocation
+        defer { CGWarpMouseCursorPosition(CGPoint(x:origin.x,y:screen.frame.maxY-origin.y)) }
+        for (i,item) in controls.enumerated() where item.isEnabled && !item.visibleRect.isEmpty {
+            let inside=item.convert(CGPoint(x:item.bounds.midX,y:item.bounds.midY),to:nil)
+            let p=panel.convertPoint(toScreen:inside)
+            guard panel.frame.contains(p), screen.frame.contains(p) else {continue}
+            CGWarpMouseCursorPosition(CGPoint(x:p.x,y:screen.frame.maxY-p.y))
+            controls.forEach{$0.refreshHoverState()}
+            try await settle(200)
+            let key=name + "-state-" + String(i)
+            try snapshot(panel,key+"-hover",model,folder)
+            if let press = item.onPressChange {
+                press(true)
+                defer {press(false)}
+                try await settle(140)
+                try snapshot(panel,key+"-press",model,folder)
+            }
+        }
+        XCTAssertNil(model.recordingRuns.active)
+    }
+
     @MainActor
     private func allViews(_ root: NSView) -> [NSView] {
         var found = [root]
@@ -540,6 +570,7 @@ final class RecorderViews: XCTestCase {
         }) else { XCTFail("No popover: " + name); return }
         try snapshot(panel, name, model, folder)
         try snapshot(window, name + "-owner", model, folder)
+        if !name.hasSuffix("-ready") {try await inspectStates(panel, name, model, folder)}
         if menu == "microphone" || menu == "camera" || menu == "system-audio" {
             try await inspectInput(panel,name,model,folder)
         }

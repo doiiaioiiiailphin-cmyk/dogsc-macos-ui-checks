@@ -469,7 +469,10 @@ func perform(_ s:Map) -> String {
     if let token = s["key"] as? String { return key(token) }
     let win = s["window"] as? String
     if let id = (s["id"] ?? s["label"]) as? String {
-        let matches = tree(win).filter { (s["id"] != nil ? $0.id == id : $0.labels.contains(id)) }
+        let matches = tree(win).filter { item in
+            if let width=s["width"] as? Int, Int(item.rect.width.rounded()) != width {return false}
+            return s["id"] != nil ? item.id == id : item.labels.contains(id)
+        }
         let index = s["index"] as? Int ?? 0
         guard matches.indices.contains(index) else { return "missing" }
         let n = matches[index]

@@ -13,7 +13,7 @@ done
 xcodebuild -version
 xcrun swift --version
 case "$CASE" in
-  UpdateViews)
+  UpdateViews|RecorderViews|ButtonViews)
     pkg="$RUNNER_TEMP/package"
     mkdir -p "$pkg"
     git -C "$src" archive HEAD | tar -xf - -C "$pkg"
@@ -24,7 +24,12 @@ case "$CASE" in
     "$RUNNER_TEMP/size" --hold 1650 > "$out/display.json" &
     display_pid=$!
     trap 'kill "$display_pid" 2>/dev/null || true' EXIT
-    for CASE in UpdateViews AssistantViews AssistantHistoryViews RecorderCardViews; do
+    case "$CASE" in
+      RecorderViews) suites="RecorderViews RecorderPickers RecorderCardViews" ;;
+      ButtonViews) suites="ButtonViews ControlViews GroupViews SingleViews LibraryViews StatusViews" ;;
+      *) suites="UpdateViews AssistantViews AssistantHistoryViews AssistantMeterViews AgentTimelineViews" ;;
+    esac
+    for CASE in $suites; do
       export CASE
       export DOGSC_UI_OUT="$out/$CASE"
       mkdir -p "$DOGSC_UI_OUT"
