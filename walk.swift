@@ -220,7 +220,7 @@ func mouse(_ p:CGPoint, _ method:String, _ delta:Int32 = 0) -> String {
     return "ok"
 }
 let keys:[String:CGKeyCode] = ["0":29,"1":18,"2":19,"3":20,"4":21,"5":23,"6":22,"7":26,"8":28,"9":25,
-    ",":43,".":47,"/":44,"esc":53,"return":36,"tab":48,"space":49,"down":125,"up":126,"left":123,"right":124,
+    ",":43,".":47,"/":44,"esc":53,"return":36,"tab":48,"space":49,"down":125,"up":126,"left":123,"right":124,"n":45,"delete":51,
     "z":6,"a":0,"e":14,"s":1,"w":13,"i":34,"b":11,"f":3,"d":2,"g":5,"l":37,"t":17,"r":15,"k":40]
 func key(_ token:String) -> String {
     var fields = token.components(separatedBy:"+")

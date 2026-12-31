@@ -6,7 +6,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd -P)"
 src="$(cd "$1" && pwd -P)"
 [[ -d "$src/Sources/RecorderCore" && -f "$src/Resources/AppIconMaster.png" && -f "$here/Fixture.swift" ]] ||
-    { echo "Expected unmodified DogSC v0.4.3 sources, icon and Fixture.swift" >&2; exit 2; }
+    { echo "Expected unmodified DogSC v0.4.4 sources, icon and Fixture.swift" >&2; exit 2; }
 mkdir -p "$2"
 out="$(cd "$2" && pwd -P)"
 for ext in dogscproject mp4 srt; do
