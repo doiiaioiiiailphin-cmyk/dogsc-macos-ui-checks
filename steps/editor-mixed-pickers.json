@@ -1,0 +1,19 @@
+[
+ {"label":"跳过引导","wait":940,"shot":"base"},
+ {"id":"editor.library.标题","wait":860,"window":"cn.laogou.dogsc.editor-window"},
+ {"window":"cn.laogou.dogsc.editor-window","label":"添加标题 醒目","wait":860},
+ {"window":"cn.laogou.dogsc.editor-window","label":"添加标题 疏排","wait":860},
+ {"window":"cn.laogou.dogsc.editor-window","label":"添加标题 章节","wait":860},
+ {"window":"cn.laogou.dogsc.editor-window","label":"添加标题 衬线","wait":860,"shot":"four"},
+ {"window":"cn.laogou.dogsc.editor-window","drag":[411,618,477,783],"flags":[],"wait":780,"shot":"ruler-four"},
+ {"window":"cn.laogou.dogsc.editor-window","drag":[646,615,691,808],"flags":["command"],"wait":780,"shot":"ruler-extend"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1755,385,-300],"wait":880,"shot":"caption-a"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1755,385,-300],"wait":880,"shot":"caption-b"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1755,385,1520],"wait":880,"shot":"caption-top"},
+ {"window":"cn.laogou.dogsc.editor-window","drag":[315,616,575,899],"flags":[],"wait":780,"shot":"ruler-all"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1755,385,-275],"wait":880,"shot":"panel-a"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1755,385,-275],"wait":880,"shot":"panel-b"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1755,385,-275],"wait":880,"shot":"panel-c"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1755,385,-275],"wait":880,"shot":"panel-d"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1755,385,-275],"wait":880,"shot":"panel-e"}
+]

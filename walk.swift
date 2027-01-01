@@ -320,10 +320,13 @@ func collectStates(_ name:String,_ nodes:[Node],_ windows:[Map]) throws {
             // Only sweep nodes within the exposed inspector viewport.
             let keys=Set(["按下缩放","点击颜色：跟随光标主题","预设颜色：绿色","预设颜色：橙色",
                           "更多剪辑操作","剪辑","显示光标","按下反馈","删除动效","选择ink",
-                          "蒙版内取景","画面提前 1 帧","画面延后 1 帧","景深方向"])
+                          "蒙版内取景","画面提前 1 帧","画面延后 1 帧","景深方向",
+                          "深色网格","平滑","涟漪扩散","贴图入场方式","贴图退场方式",
+                          "淡入","上浮","弹出","打字","显示第二语言"])
+            let ceiling:CGFloat = out.lastPathComponent == "editor-mixed-pickers" ? 559 : 707
             work=work.filter { item in
                 let n=item.1
-                return n.rect.minX>1580 && n.rect.minY>120 && n.rect.maxY<707 &&
+                return n.rect.minX>1580 && n.rect.minY>120 && n.rect.maxY<ceiling &&
                        n.labels.contains(where:{keys.contains($0)})
             }
         }
