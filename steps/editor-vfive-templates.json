@@ -1,0 +1,30 @@
+[
+  {
+    "label": "跳过引导",
+    "wait": 880
+  },
+  {
+    "id": "editor.library.标题",
+    "wait": 940,
+    "shot": "titles",
+    "method": "click"
+  },
+  {
+    "id": "editor.titles.mine",
+    "wait": 940,
+    "shot": "mine",
+    "method": "click"
+  },
+  {
+    "label": "新建模板",
+    "wait": 940,
+    "shot": "new",
+    "method": "click"
+  },
+  {
+    "label": "title.workshop.name",
+    "wait": 940,
+    "shot": "edit",
+    "method": "move"
+  }
+]

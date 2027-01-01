@@ -4,6 +4,7 @@
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && -n "$RUNNER_TEMP" ]]
 case "$SCENE" in
+  batch-port-five) scenes="vfive-title vfive-templates vfive-ink vfive-rotation crop video-layout" ;;
   batch-tags)
     # AppKit can reuse the first help-tag window indefinitely on a runner.
     # Use exactly one hovered control per app launch.

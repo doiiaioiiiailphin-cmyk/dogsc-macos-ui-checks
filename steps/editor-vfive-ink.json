@@ -1,0 +1,42 @@
+[
+  {
+    "label": "跳过引导",
+    "wait": 880
+  },
+  {
+    "id": "editor.library.贴图",
+    "wait": 940,
+    "shot": "stickers",
+    "method": "click"
+  },
+  {
+    "id": "editor.stickers.folder.arrow",
+    "wait": 940,
+    "shot": "arrows",
+    "method": "click"
+  },
+  {
+    "id": "editor.stickers.item.ink.arrow.minimal",
+    "wait": 940,
+    "shot": "arrow-hover",
+    "method": "move"
+  },
+  {
+    "id": "editor.stickers.item.ink.arrow.minimal",
+    "wait": 940,
+    "shot": "arrow-edit",
+    "method": "click"
+  },
+  {
+    "id": "editor.stickers.folder.mark",
+    "wait": 940,
+    "shot": "marks",
+    "method": "click"
+  },
+  {
+    "id": "editor.stickers.item.ink.focus.minimal",
+    "wait": 940,
+    "shot": "focus",
+    "method": "click"
+  }
+]

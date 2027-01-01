@@ -1,0 +1,36 @@
+[
+  {
+    "label": "跳过引导",
+    "wait": 880
+  },
+  {
+    "label": "片段 1",
+    "wait": 940,
+    "shot": "clip",
+    "method": "click"
+  },
+  {
+    "id": "editor.settings.layout",
+    "wait": 940,
+    "shot": "layout",
+    "method": "click"
+  },
+  {
+    "id": "editor.mediaRotation.right",
+    "wait": 940,
+    "shot": "rotation-hover",
+    "method": "move"
+  },
+  {
+    "id": "editor.mediaRotation.right",
+    "wait": 940,
+    "shot": "rotation",
+    "method": "click"
+  },
+  {
+    "id": "editor.mediaRotation.reset",
+    "wait": 940,
+    "shot": "reset",
+    "method": "click"
+  }
+]

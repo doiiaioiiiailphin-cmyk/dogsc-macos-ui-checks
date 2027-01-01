@@ -1,0 +1,42 @@
+[
+  {
+    "label": "跳过引导",
+    "wait": 880
+  },
+  {
+    "id": "editor.library.标题",
+    "wait": 940,
+    "shot": "titles",
+    "method": "click"
+  },
+  {
+    "id": "editor.titles.folder.动态标题",
+    "wait": 940,
+    "shot": "title-open",
+    "method": "click"
+  },
+  {
+    "id": "editor.titles.scene.opening",
+    "wait": 940,
+    "shot": "title-hover",
+    "method": "move"
+  },
+  {
+    "id": "editor.titles.scene.opening",
+    "wait": 940,
+    "shot": "title-click",
+    "method": "click"
+  },
+  {
+    "id": "editor.titles.folder.场景与转场",
+    "wait": 940,
+    "shot": "title-transition",
+    "method": "click"
+  },
+  {
+    "id": "editor.titles.scene.bars",
+    "wait": 940,
+    "shot": "title-bars",
+    "method": "move"
+  }
+]
