@@ -8,7 +8,14 @@ if [[ "$SCENE" == batch-detail-* ]]; then
   SCENE="batch-${SCENE#batch-detail-}"
 fi
 if [[ "$SCENE" == batch-popup-* ]]; then export POPUPS=1; fi
+if [[ "$SCENE" == batch-wide-* ]]; then export WIDE=1; fi
 case "$SCENE" in
+  batch-wide-sheets) scenes="library-scroll settings library-folders" ;;
+  batch-wide-lens) scenes="optics effect-coverage shot-pace pose perspective zoom zoom-back zoom-retry" ;;
+  batch-wide-layout) scenes="plates metadata-focus moving-backgrounds details parameters properties properties-english pointer" ;;
+  batch-wide-scenes) scenes="segment segment-frame segment-more segment-retry freeze-retry focus-choices scope-edges" ;;
+  batch-wide-content) scenes="opening-options opening-legacy open-cards audio-options cue-sound cues caption-style search-controls" ;;
+  batch-wide-tracks) scenes="camera-more keys motion-inspector timeline-context timeline-context-more fold-group video-layout layer-detail" ;;
   batch-popup-library) scenes="library-actions library-folders library-measure library-badges library-flow" ;;
   batch-popup-state) scenes="welcome settings settings-more quality-compact focus-choices scope-pair export-alternate" ;;
   batch-popup-studio) scenes="tools tools-more delivery export presets" ;;
@@ -61,7 +68,7 @@ fail=0
 for name in $scenes; do
   export SCENE="editor-$name"
   case "$name" in
-    welcome|recorder|settings|settings-more|settings-ai|library-badges|library-actions|library-folders|library-measure)
+    welcome|recorder|settings|settings-more|settings-ai|library-badges|library-actions|library-folders|library-measure|library-scroll)
       export SCENE="$name" ;;
   esac
   export FIXTURES="$RUNNER_TEMP/case-$name"

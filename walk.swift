@@ -21,6 +21,7 @@ var detailRows = [Map]()
 var sweepSeen = Set<String>()
 var transitions = [Map]()
 var actionNumber = 0
+let wide = ProcessInfo.processInfo.environment["WIDE"] == "1"
 let cacheURL = out.deletingLastPathComponent().appendingPathComponent("sweep-seen.json")
 if deep, let data = try? Data(contentsOf:cacheURL), let keys = try? JSONDecoder().decode([String].self, from:data) {
     sweepSeen.formUnion(keys)
@@ -310,6 +311,19 @@ func collectStates(_ name:String,_ nodes:[Node],_ windows:[Map]) throws {
         work.append((index,n,signature))
     }
     try write(["windows":windows,"controls":records],name+".controls.json")
+    if wide {
+        let sheet = out.lastPathComponent == "library-scroll"
+        // Only sample actually exposed rows. SwiftUI can return offscreen
+        // buttons whose centres lie on the sheet background or footer.
+        if !sheet || !name.hasPrefix("scroll-") { work.removeAll() }
+        else if let b=windows.first(where:{ ($0["box"] as? [Int])?[2] == 711 })?["box"] as? [Int] {
+            work = work.filter { item in
+                let r=item.1.rect
+                return abs(r.width-50)<2 && abs(r.height-46)<2 &&
+                       r.minY >= CGFloat(b[1]+188) && r.maxY <= CGFloat(b[1]+405)
+            }
+        } else { work.removeAll() }
+    }
     if popupPass && windows.filter({ ($0["level"] as? NSNumber)?.intValue != 103 }).count<2 {
         try write(transitions,"interactions.json")
         return
@@ -352,7 +366,9 @@ func mouse(_ p:CGPoint, _ method:String, _ delta:Int32 = 0) -> String {
             point(right ? .rightMouseDown : .leftMouseDown,Int64(count))
             if deep && method=="click" {
                 pause(100)
-                recordFrame("step-\(actionNumber)","pressed",CGRect(x:p.x-115,y:p.y-32,width:230,height:64),p)
+                let rx:CGFloat = wide ? 430 : 115
+                let ry:CGFloat = wide ? 120 : 32
+                recordFrame("step-\(actionNumber)","pressed",CGRect(x:p.x-rx,y:p.y-ry,width:2*rx,height:2*ry),p)
             } else { pause(50) }
             point(right ? .rightMouseUp : .leftMouseUp,Int64(count))
             pause(35)
