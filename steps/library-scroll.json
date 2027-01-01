@@ -2,7 +2,7 @@
  {"label":"项目库","wait":1200},
  {"id":"library.newFolder","wait":1150},
  {"window":"cn.laogou.dogsc.library","move":[540,270],"wait":750,"shot":"scroll-start"},
- {"window":"cn.laogou.dogsc.library","scroll":[540,323,-140],"wait":980,"shot":"scroll-1"},
+ {"window":"cn.laogou.dogsc.library","scroll":[540,323,-112],"wait":980,"shot":"scroll-1"},
  {"window":"cn.laogou.dogsc.library","scroll":[540,323,-140],"wait":980,"shot":"scroll-2"},
  {"window":"cn.laogou.dogsc.library","scroll":[540,323,-160],"wait":980,"shot":"scroll-3"},
  {"window":"cn.laogou.dogsc.library","scroll":[540,323,-140],"wait":980,"shot":"scroll-4"},

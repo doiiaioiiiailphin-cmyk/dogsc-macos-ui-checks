@@ -1,0 +1,10 @@
+[
+ {"label":"跳过引导","wait":1000,"shot":"overview"},
+ {"id":"editor.settings.cursor","wait":950,"shot":"cursor"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1770,490,-420],"wait":730,"shot":"cursor-bottom"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1770,490,-980],"wait":730,"shot":"cursor-end"},
+ {"key":"esc","wait":600},
+ {"label":"片段 1","wait":830,"shot":"selected"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1770,490,-500],"wait":730,"shot":"selected-lower"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1770,490,-750],"wait":730,"shot":"selected-end"}
+]

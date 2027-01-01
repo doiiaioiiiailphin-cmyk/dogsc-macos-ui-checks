@@ -315,12 +315,24 @@ func collectStates(_ name:String,_ nodes:[Node],_ windows:[Map]) throws {
         let sheet = out.lastPathComponent == "library-scroll"
         // Only sample actually exposed rows. SwiftUI can return offscreen
         // buttons whose centres lie on the sheet background or footer.
-        if !sheet || !name.hasPrefix("scroll-") { work.removeAll() }
+        if !sheet {
+            // A collapsed timeline may cover controls returned by AX.
+            // Only sweep nodes within the exposed inspector viewport.
+            let keys=Set(["按下缩放","点击颜色：跟随光标主题","预设颜色：绿色","预设颜色：橙色",
+                          "更多剪辑操作","剪辑","显示光标","按下反馈","删除动效","选择ink",
+                          "蒙版内取景","画面提前 1 帧","画面延后 1 帧","景深方向"])
+            work=work.filter { item in
+                let n=item.1
+                return n.rect.minX>1580 && n.rect.minY>120 && n.rect.maxY<707 &&
+                       n.labels.contains(where:{keys.contains($0)})
+            }
+        }
+        else if !name.hasPrefix("scroll-") { work.removeAll() }
         else if let b=windows.first(where:{ ($0["box"] as? [Int])?[2] == 711 })?["box"] as? [Int] {
             work = work.filter { item in
                 let r=item.1.rect
                 return abs(r.width-50)<2 && abs(r.height-46)<2 &&
-                       r.minY >= CGFloat(b[1]+188) && r.maxY <= CGFloat(b[1]+405)
+                       r.minY >= CGFloat(b[1]+189) && r.maxY <= CGFloat(b[1]+393)
             }
         } else { work.removeAll() }
     }

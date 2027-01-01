@@ -10,6 +10,9 @@ fi
 if [[ "$SCENE" == batch-popup-* ]]; then export POPUPS=1; fi
 if [[ "$SCENE" == batch-wide-* ]]; then export WIDE=1; fi
 case "$SCENE" in
+  batch-wide-last)
+    scenes="library-scroll verify focus-choices metadata-focus"
+    if [[ "$THEME" == light ]]; then scenes="$scenes camera-more motion-inspector"; fi ;;
   batch-wide-sheets) scenes="library-scroll settings library-folders" ;;
   batch-wide-lens) scenes="optics effect-coverage shot-pace pose perspective zoom zoom-back zoom-retry" ;;
   batch-wide-layout) scenes="plates metadata-focus moving-backgrounds details parameters properties properties-english pointer" ;;
