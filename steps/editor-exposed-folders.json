@@ -1,0 +1,15 @@
+[
+ {"label":"跳过引导","wait":1030},
+ {"window":"cn.laogou.dogsc.editor-window","label":"录制","shot":"recording-grid","wait":820},
+ {"window":"cn.laogou.dogsc.editor-window","move":[211,214],"shot":"recording-add-hover","wait":820},
+ {"window":"cn.laogou.dogsc.editor-window","label":"全部","wait":640},
+ {"window":"cn.laogou.dogsc.editor-window","label":"新建文件夹","shot":"folder-rename","wait":820},
+ {"key":"1","shot":"folder-typed","wait":820},
+ {"key":"return","shot":"folder-grid","wait":820},
+ {"window":"cn.laogou.dogsc.editor-window","move":[160,208],"shot":"folder-hover","wait":820},
+ {"window":"cn.laogou.dogsc.editor-window","right":[160,208],"shot":"folder-menu","wait":820},
+ {"key":"esc","wait":660},
+ {"window":"cn.laogou.dogsc.editor-window","click":[160,208],"shot":"folder-open","wait":820},
+ {"window":"cn.laogou.dogsc.editor-window","move":[362,198],"shot":"options","wait":480},
+ {"window":"cn.laogou.dogsc.editor-window","label":"文件夹选项","method":"move","wait":520,"shot":"more"}
+]

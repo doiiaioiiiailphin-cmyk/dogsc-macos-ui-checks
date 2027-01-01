@@ -1,0 +1,11 @@
+[
+ {"label":"跳过引导","wait":850},
+ {"id":"editor.settings.background","wait":730,"shot":"background","method":"click"},
+ {"id":"editor.settings.back","wait":560,"shot":"background-back","method":"click"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1770,380,-580],"shot":"visible","wait":820},
+ {"id":"editor.programme.sound","wait":730,"shot":"sound","method":"click"},
+ {"id":"editor.settings.back","wait":560,"shot":"sound-back","method":"click"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1770,380,-580],"shot":"exposed","wait":820},
+ {"id":"editor.programme.opening","wait":730,"shot":"opening","method":"click"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1770,380,-490],"shot":"opening-bottom","wait":820}
+]

@@ -10,6 +10,7 @@ fi
 if [[ "$SCENE" == batch-popup-* ]]; then export POPUPS=1; fi
 if [[ "$SCENE" == batch-wide-* ]]; then export WIDE=1; fi
 case "$SCENE" in
+  batch-wide-exposed) scenes="exposed-sticker exposed-folders exposed-programme" ;;
   batch-wide-group) scenes="mixed-pickers" ;;
   batch-wide-last)
     scenes="library-scroll verify focus-choices metadata-focus"

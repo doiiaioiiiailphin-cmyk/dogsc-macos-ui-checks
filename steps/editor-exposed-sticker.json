@@ -1,0 +1,15 @@
+[
+ {"label":"跳过引导","wait":860},
+ {"window":"cn.laogou.dogsc.editor-window","id":"editor.library.标题","shot":"overview","wait":850},
+ {"window":"cn.laogou.dogsc.editor-window","click":[211,769],"shot":"image","wait":790},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1820,380,-810],"wait":770,"shot":"image-bottom"},
+ {"window":"cn.laogou.dogsc.editor-window","move":[1714,479],"shot":"in-none","wait":480},
+ {"window":"cn.laogou.dogsc.editor-window","move":[1714,517],"shot":"reverse","wait":480},
+ {"window":"cn.laogou.dogsc.editor-window","move":[1764,517],"shot":"out-none","wait":480},
+ {"window":"cn.laogou.dogsc.editor-window","move":[1814,517],"shot":"fade","wait":480},
+ {"window":"cn.laogou.dogsc.editor-window","click":[1764,479],"wait":790,"shot":"fade-in"},
+ {"window":"cn.laogou.dogsc.editor-window","move":[1814,479],"shot":"pop","wait":480},
+ {"window":"cn.laogou.dogsc.editor-window","label":"柔化或突出","wait":900,"shot":"mask"},
+ {"window":"cn.laogou.dogsc.editor-window","scroll":[1770,380,-530],"shot":"mask-bottom","wait":820},
+ {"window":"cn.laogou.dogsc.editor-window","label":"删除柔化","method":"move","wait":460,"shot":"erase"}
+]
