@@ -32,7 +32,7 @@ xcrun swiftc -target "$target" -swift-version 5 -parse-as-library \
     -I "$tmp" -L "$tmp" -lRecorderCore "$here/Fixture.swift" -o "$tmp/fixture"
 if [[ "${BATCH:-}" == 1 ]]; then cp "$tmp/fixture" "$RUNNER_TEMP/fixture-bin"; fi
 fi
-if [[ "${SCENE:-}" == editor-layer-detail ]]; then
+if [[ "${SCENE:-}" == editor-layer-detail || "${SCENE:-}" == editor-exposed-sticker ]]; then
     DOGSC_STICKER_FIXTURE=1 "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
 elif [[ "${SCENE:-}" == editor-motion-detail || "${SCENE:-}" == editor-motion-inspector ]]; then
     DOGSC_MOTION_FIXTURE=1 "$tmp/fixture" "$src/Resources/AppIconMaster.png" "$tmp"
