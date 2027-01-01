@@ -10,6 +10,9 @@ fi
 if [[ "$SCENE" == batch-popup-* ]]; then export POPUPS=1; fi
 if [[ "$SCENE" == batch-wide-* ]]; then export WIDE=1; fi
 case "$SCENE" in
+  batch-wide-bounds) scenes="settings-more library-flow" ;;
+  batch-wide-fields) scenes="tools-more title-detail title-retry media-detail media-folders" ;;
+  batch-wide-ruler) scenes="timeline-layer track-states overview cue-select" ;;
   batch-wide-exposed) scenes="exposed-sticker exposed-folders exposed-programme" ;;
   batch-wide-group) scenes="mixed-pickers" ;;
   batch-wide-last)
