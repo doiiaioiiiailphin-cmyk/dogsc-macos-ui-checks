@@ -1,0 +1,4 @@
+[
+  {"label":"跳过引导","wait":1000},
+  {"window":"cn.laogou.dogsc.editor-window","resize":[1560,966],"wait":1300,"shot":"overview"}
+]

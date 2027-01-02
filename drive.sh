@@ -54,5 +54,18 @@ if [[ "$SCENE" == opening ]]; then
   fi
 fi
 "$RUNNER_TEMP/walk" "$out/$SCENE" "steps/$SCENE.json"
+if [[ "$SCENE" == editor-return-animation ]]; then
+  xcrun swiftc -swift-version 5 -parse-as-library -O -target arm64-apple-macosx14.2 capture/InspectorStream.swift -o "$RUNNER_TEMP/observe"
+  mkdir "$out/return"
+  "$RUNNER_TEMP/observe" "$out/return" &
+  observer=$!
+  for i in {1..120}; do
+    if [[ -s "$out/return/ready" ]] || ! kill -0 "$observer" 2>/dev/null; then break; fi
+    sleep .1
+  done
+  "$RUNNER_TEMP/walk" "$out/return" capture/return.json
+  touch "$out/return/done"
+  wait "$observer"
+fi
 if [[ -n "${clip_pid:-}" ]]; then wait "$clip_pid"; fi
 codesign --verify --deep --strict "$app"

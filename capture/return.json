@@ -1,0 +1,10 @@
+[
+  {"id":"editor.settings.mockup","method":"click","wait":1000},
+  {"id":"editor.settings.back","method":"click","wait":1000},
+  {"id":"editor.settings.background","method":"click","wait":1000},
+  {"id":"editor.settings.back","method":"click","wait":1000},
+  {"id":"editor.settings.cursor","method":"click","wait":1000},
+  {"id":"editor.settings.back","method":"click","wait":1000},
+  {"id":"editor.settings.mockup","method":"click","wait":850},
+  {"id":"editor.settings.back","method":"click","wait":1000}
+]

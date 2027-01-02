@@ -399,6 +399,7 @@ var report = [Map]()
 for (index,step) in steps.enumerated() {
     let start = ProcessInfo.processInfo.systemUptime
     var info:Map = ["step":index,"state":perform(step)]
+    info["afterInput"] = ProcessInfo.processInfo.systemUptime
     pause(step["wait"] as? Int ?? 450)
     if let name = step["shot"] as? String { info.merge(try saveShot(name)) { _,new in new } }
     info["ms"] = Int((ProcessInfo.processInfo.systemUptime-start)*1000)
