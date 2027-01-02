@@ -57,6 +57,11 @@ private final class Sink: NSObject, SCStreamOutput, SCStreamDelegate {
 
 @main struct InspectorStream {
     @MainActor static func main() async throws {
+        // Connect to WindowServer on the main thread before SCK starts.
+        let application = NSApplication.shared
+        _ = application.setActivationPolicy(.prohibited)
+        _ = NSScreen.screens.map { ($0.frame, $0.backingScaleFactor) }
+        _ = CGDisplayBounds(CGMainDisplayID())
         guard CGPreflightScreenCaptureAccess(), CommandLine.arguments.count == 2 else { exit(77) }
         let folder = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
